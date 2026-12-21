@@ -27,6 +27,14 @@ return [
         'factories' => [
             'dreSiteUrls' => Service\DreSiteUrlsFactory::class,
         ],
+        // Omeka's url() prefixes serverUrl() to every force_canonical URL,
+        // which would double a cross-host link that is already absolute.
+        // Module delegators come after core's, so this wraps Omeka's helper.
+        'delegators' => [
+            'Laminas\View\Helper\Url' => [
+                Service\UrlDelegatorFactory::class,
+            ],
+        ],
     ],
     'view_manager' => [
         'template_path_stack' => [

@@ -18,9 +18,10 @@ composer install
 OMEKA_PATH=/abs/path/omeka-s composer check   # phpcs + PHPStan level 8 + PHPUnit
 ```
 
-The tests need an unpacked Omeka S 4.2.1 release in `OMEKA_PATH`
-(`https://github.com/omeka/omeka-s/releases/download/v4.2.1/omeka-s-4.2.1.zip`).
-They build a real Laminas router from core's `routes.config.php`.
+The tests need an unpacked Omeka S release in `OMEKA_PATH` (CI runs 4.2.1 and
+4.3.0: `https://github.com/omeka/omeka-s/releases/download/v4.3.0/omeka-s-4.3.0.zip`).
+They build a real Laminas router from core's `routes.config.php`, and Omeka's
+own `url()` helper.
 
 ## How it works, and what bites
 
@@ -47,6 +48,14 @@ They build a real Laminas router from core's `routes.config.php`.
   `web`, a bare IP). Only prefixes are corrected there.
 - **The API is not redirected** on a site's host: scripts in its pages may
   call it relative to the page.
+- **Omeka's `url()` helper, not the router, does `force_canonical`.** It strips
+  the option and prefixes `serverUrl()` to the router's result.
+  `View\Helper\Url`, a delegator after core's, keeps a URL the route already
+  made absolute. Test links through the helper (`UrlHelperTest`) as well as
+  the router.
+- **Omeka S 4.3's Server URL setting fixes `serverUrl()`'s host.**
+  `Bootstrap::pointServerUrl()` sets it to the request's host only on a host
+  the rules give to a site, never on another name.
 - **Not with CleanUrl.** Both replace `site`.
 
 ## Conventions

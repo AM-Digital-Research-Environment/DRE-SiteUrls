@@ -7,6 +7,7 @@ use Doctrine\DBAL\Connection;
 use DRESiteUrls\Router\UrlMap;
 use Laminas\Http\PhpEnvironment\Request as PhpRequest;
 use Laminas\Stdlib\RequestInterface;
+use Laminas\View\Helper\ServerUrl;
 use Throwable;
 
 /**
@@ -58,6 +59,33 @@ final class Bootstrap
         } catch (Throwable $exception) {
             UrlMap::reset();
         }
+    }
+
+    /**
+     * On a site's own host, make `serverUrl()` name that host.
+     *
+     * Omeka S 4.3 added a Server URL setting that fixes the scheme and host of
+     * `serverUrl()`, so that a forged `Host` header can no longer change the
+     * absolute links Omeka writes. On a site's own host that setting would be
+     * wrong: canonical links, Open Graph URLs and `force_canonical` links to
+     * the site's own pages would name the primary host. The host is set here
+     * only when it is one the rules give to a site, which an administrator
+     * entered, so the protection holds for every other name. Without the
+     * setting (Omeka 4.2, or left empty) this sets what Laminas would have
+     * detected anyway.
+     */
+    public static function pointServerUrl(object $helper): bool
+    {
+        $host = UrlMap::currentHost();
+        if (!$helper instanceof ServerUrl || $host === null || !UrlMap::onDedicatedHost()) {
+            return false;
+        }
+        $scheme = UrlMap::scheme();
+        // Scheme and port first: setHost() appends a non-default port.
+        $helper->setScheme($scheme);
+        $helper->setPort(UrlMap::port() ?? ($scheme === 'https' ? 443 : 80));
+        $helper->setHost($host);
+        return true;
     }
 
     /**

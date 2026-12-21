@@ -31,6 +31,13 @@ What the module does once a rule applies:
   `dreSiteUrls()` tell other modules which site a host serves, which hosts are
   in use, and a site's base URL ([docs/INTEGRATION.md](docs/INTEGRATION.md)).
 
+**Omeka S 4.3** added a *Server URL* setting (Admin → Settings) that fixes the
+scheme and host of every absolute link Omeka writes. Fill it with the primary
+host (`https://data.africamultiple.uni-bayreuth.de`), so that a forged `Host`
+header cannot change them. The module then points `serverUrl()` at a site's
+own host on that host only, and keeps absolute cross-host links from being
+prefixed twice by Omeka's `url()` helper.
+
 Rules apply only **once switched on** and only to **public sites**. A private
 site keeps `/s/<slug>`, so editors can preview it on the primary host with
 their session. Login cookies are host-only: a site's own host is for public

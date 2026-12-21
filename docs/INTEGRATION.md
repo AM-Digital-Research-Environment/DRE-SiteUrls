@@ -77,11 +77,13 @@ Status as checked on 2026-12-21. Line references are to each repository's
   primary host's sitemap index.
 - **IndexNow.** Submit each URL with its own host, and serve the key file on
   every host (IndexNow checks the key on the URL's host).
-- **Canonical and `og:url`** come from `serverUrl(true)`, the request's host.
-  The redirects make that right on known hosts. Prefer
-  `SiteUrls::siteUrl()` / the router when the module is present, so that a
-  request on an unknown name (the IP address, an internal host) cannot
-  advertise that name. This is a gap today, unrelated to sub-sites.
+- **Canonical and `og:url`** come from `serverUrl(true)`. On Omeka S 4.2 that
+  is the request's `Host` header, so a request on any name (the IP address,
+  a forged header) advertises that name: a gap today, unrelated to sub-sites.
+  Omeka S 4.3's *Server URL* setting closes it once filled in, and this module
+  re-points `serverUrl()` on a site's own host only, so `serverUrl(true)` is
+  right on every known host. Prefer the router or `SiteUrls::siteUrl()` all the
+  same; never rebuild the host from the request.
 - **Per-site identity** (publisher, noindex, sitemap opt-in) already exists
   (1.5.0). Nothing more is needed there.
 

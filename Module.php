@@ -43,6 +43,9 @@ class Module extends AbstractModule
             $services->get('Omeka\Connection'),
             $event->getRequest()
         );
+        if (UrlMap::onDedicatedHost()) {
+            Bootstrap::pointServerUrl($services->get('ViewHelperManager')->get('ServerUrl'));
+        }
         // After the router (priority 1) and core's own route listeners, before
         // dispatch. Returning a response from a route listener ends the request.
         $event->getApplication()->getEventManager()->attach(

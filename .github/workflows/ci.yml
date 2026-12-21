@@ -9,12 +9,6 @@ on:
 permissions:
   contents: read
 
-# The tests build a router from this release's own routes.config.php, so a
-# change in core's `site` route fails here. Verified against its checksum.
-env:
-  OMEKA_VERSION: '4.2.1'
-  OMEKA_SHA256: cc27d1c7aca0209523d19aa285f4a08e29e34950dcc446951a7c1311de348e82
-
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -25,10 +19,22 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # 8.4 is the floor in composer.json; 8.5 is what production runs.
+      # 8.4 is the floor in composer.json; 8.5 is what production runs. The
+      # tests build a router from each Omeka release's own routes.config.php
+      # and url() helper, so a change in core's `site` route or in Omeka's
+      # force_canonical handling fails here. 4.2.1 is deployed today; 4.3.0
+      # (Server URL setting) is the upgrade in progress.
       matrix:
         php: ['8.4', '8.5']
-    name: PHP ${{ matrix.php }}
+        omeka:
+          - version: '4.2.1'
+            sha256: cc27d1c7aca0209523d19aa285f4a08e29e34950dcc446951a7c1311de348e82
+          - version: '4.3.0'
+            sha256: b2412ba666acd5de9f6e85508878dfc819e4c202d986b16ea1ca0f8de09a2815
+    name: PHP ${{ matrix.php }}, Omeka S ${{ matrix.omeka.version }}
+    env:
+      OMEKA_VERSION: ${{ matrix.omeka.version }}
+      OMEKA_SHA256: ${{ matrix.omeka.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

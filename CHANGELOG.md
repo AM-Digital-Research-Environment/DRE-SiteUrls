@@ -21,3 +21,13 @@ All notable changes to this module are documented here. The format follows
 - `o-module-dre-site-urls:url` on every site in the REST API.
 - The `DRESiteUrls\SiteUrls` service and the `dreSiteUrls()` view helper for
   other modules (docs/INTEGRATION.md).
+- A delegator around Omeka's `url()` helper. Omeka builds a `force_canonical`
+  URL by putting `serverUrl()` in front of the router's result, which would
+  have doubled a link to a site on another host
+  (`https://data…https://wm2w…/item/5`). An absolute URL is now kept as it is.
+- On a site's own host, `serverUrl()` names that host. Omeka S 4.3's Server
+  URL setting otherwise fixes it to the primary host, which would make
+  canonical and Open Graph URLs of the site's pages wrong. Only hosts entered
+  in the module's settings are trusted, so the setting still protects against
+  forged `Host` headers.
+- Tested against Omeka S 4.2.1 and 4.3.0.
