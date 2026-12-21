@@ -28,6 +28,14 @@ class Module extends AbstractModule
     /** JSON-LD key added to every site in the REST API: its public base URL. */
     public const JSON_URL_KEY = 'o-module-dre-site-urls:url';
 
+    /**
+     * The setting that holds the rules; {@see Settings\Rules::SETTING} is the
+     * same name (a test holds them equal). Repeated here because install()
+     * and uninstall() run while the module is not active, when Omeka has not
+     * yet made its src/ classes autoloadable.
+     */
+    public const SETTING = 'dre_site_urls';
+
     /** @return array<string, mixed> */
     public function getConfig()
     {
@@ -55,14 +63,22 @@ class Module extends AbstractModule
         );
     }
 
+    /*
+     * install(), upgrade() and uninstall() run while the module is inactive:
+     * Omeka has loaded this file but autoloads src/ only for active modules,
+     * so nothing here may use a DRESiteUrls\ class (v0.1.0 did, and could not
+     * be installed). tests/Unit/LifecycleTest.php runs them that way.
+     *
+     * Install writes nothing: a missing setting reads as the rules switched
+     * off, which is how the module starts.
+     */
     public function install(ServiceLocatorInterface $services): void
     {
-        $services->get('Omeka\Settings')->set(Rules::SETTING, Rules::normalise([]));
     }
 
     public function uninstall(ServiceLocatorInterface $services): void
     {
-        $services->get('Omeka\Settings')->delete(Rules::SETTING);
+        $services->get('Omeka\Settings')->delete(self::SETTING);
     }
 
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void

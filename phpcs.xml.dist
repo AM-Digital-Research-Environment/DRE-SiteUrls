@@ -23,5 +23,6 @@
     <!-- The test bootstrap checks OMEKA_PATH, defines its constant and loads both autoloaders. -->
     <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
         <exclude-pattern>tests/bootstrap\.php</exclude-pattern>
+        <exclude-pattern>tests/fixtures/*</exclude-pattern>
     </rule>
 </ruleset>

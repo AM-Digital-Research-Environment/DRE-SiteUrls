@@ -6,6 +6,16 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-21
+
+### Fixed
+
+- Installing failed with `Class "DRESiteUrls\Settings\Rules" not found`.
+  Omeka runs `install()` before the module is active, when it does not yet
+  autoload the module's `src/`. Install and uninstall now use no class from
+  `src/`, and a test runs them the way Omeka does. Installing writes no
+  setting: without one, the rules are off.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

@@ -56,6 +56,10 @@ own `url()` helper.
 - **Omeka S 4.3's Server URL setting fixes `serverUrl()`'s host.**
   `Bootstrap::pointServerUrl()` sets it to the request's host only on a host
   the rules give to a site, never on another name.
+- **install(), upgrade() and uninstall() run while the module is inactive**,
+  when Omeka does not autoload `src/`: no `DRESiteUrls\` class may be used
+  there. v0.1.0 used `Settings\Rules` and could not be installed.
+  `LifecycleTest` runs them in a child PHP with Omeka's autoloader only.
 - **Not with CleanUrl.** Both replace `site`.
 
 ## Releasing
