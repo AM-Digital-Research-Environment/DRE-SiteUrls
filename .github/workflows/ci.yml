@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The tests build a router from this release's own routes.config.php, so a
+# change in core's `site` route fails here. Verified against its checksum.
+env:
+  OMEKA_VERSION: '4.2.1'
+  OMEKA_SHA256: cc27d1c7aca0209523d19aa285f4a08e29e34950dcc446951a7c1311de348e82
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      # 8.4 is the floor in composer.json; 8.5 is what production runs.
+      matrix:
+        php: ['8.4', '8.5']
+    name: PHP ${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, json, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Syntax check
+        run: |
+          find . -path ./vendor -prune -o \( -name '*.php' -o -name '*.phtml' \) -print0 \
+            | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Validate Composer metadata
+        run: composer validate --strict
+
+      - name: Install development tools
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Download the official Omeka S release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/omeka/omeka-s/releases/download/v${OMEKA_VERSION}/omeka-s-${OMEKA_VERSION}.zip" -o "$RUNNER_TEMP/omeka.zip"
+          echo "${OMEKA_SHA256}  $RUNNER_TEMP/omeka.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/omeka.zip" -d "$RUNNER_TEMP"
+          echo "OMEKA_PATH=$RUNNER_TEMP/omeka-s" >> "$GITHUB_ENV"
+
+      - name: Lint
+        run: vendor/bin/phpcs
+
+      - name: Analyse
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Test
+        run: vendor/bin/phpunit

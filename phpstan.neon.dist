@@ -1,0 +1,12 @@
+# The module against the real Omeka S 4.2.1 classes in OMEKA_PATH, which is
+# where Laminas and Doctrine come from at run time too.
+parameters:
+    level: 8
+    paths:
+        - Module.php
+        - src
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+    ignoreErrors:
+        # Laminas controller plugins are reached through __call().
+        - '#Call to an undefined method Laminas\\Mvc\\Controller\\AbstractController::(messenger|params)\(\)#'

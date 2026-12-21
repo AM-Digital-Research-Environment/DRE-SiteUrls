@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<ruleset name="DRE Site URLs">
+    <description>PSR-12, as in the other DRE modules.</description>
+
+    <file>Module.php</file>
+    <file>src</file>
+    <file>tests</file>
+    <file>config</file>
+
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12">
+        <!-- Long regular expressions and config tables read better whole. -->
+        <exclude name="Generic.Files.LineLength"/>
+        <!-- House order: `<?php`, `declare(strict_types=1);`, then the docblock. -->
+        <exclude name="PSR12.Files.FileHeader"/>
+    </rule>
+
+    <!-- The test bootstrap checks OMEKA_PATH, defines its constant and loads both autoloaders. -->
+    <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
+        <exclude-pattern>tests/bootstrap\.php</exclude-pattern>
+    </rule>
+</ruleset>

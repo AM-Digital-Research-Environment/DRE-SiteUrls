@@ -1,0 +1,59 @@
+# AGENTS.md
+
+Instructions for coding agents (Codex reads this file; Claude Code reads it
+through `CLAUDE.md`).
+
+## What this is
+
+DRE Site URLs, the Omeka S 4.2.1 module (PHP 8.4 floor, production 8.5) that
+sets each site's public address on the AMIRA instance: a host of its own, the
+primary host without `/s/`, or core's `/s/<slug>`. README.md says what it does;
+docs/INTEGRATION.md is the contract with the other DRE modules and the work
+each of them owes.
+
+## Commands
+
+```bash
+composer install
+OMEKA_PATH=/abs/path/omeka-s composer check   # phpcs + PHPStan level 8 + PHPUnit
+```
+
+The tests need an unpacked Omeka S 4.2.1 release in `OMEKA_PATH`
+(`https://github.com/omeka/omeka-s/releases/download/v4.2.1/omeka-s-4.2.1.zip`).
+They build a real Laminas router from core's `routes.config.php`.
+
+## How it works, and what bites
+
+- **`config/module.config.php` overrides only `site`'s `type`.** Omeka merges
+  module config into core's, so options, defaults, child routes and the
+  route's place in the stack stay core's. That place matters: Laminas tries
+  routes of equal priority last-registered first, so every top-level route
+  wins over a site at the root of a host. Never give the route a priority.
+- **Routes cannot reach services.** `Router\UrlMap` is static and is filled
+  once per request by `Settings\Bootstrap` (from `onBootstrap`). Anything new
+  the route needs goes through it. Call `UrlMap::reset()` in tests.
+- **Match liberally, assemble canonically.** `/s/<slug>` always matches. When
+  that is not the canonical address, the match carries
+  `SiteRoute::REDIRECT_FROM` (the prefix length) and `Mvc\RedirectListener`
+  cuts the prefix out of the path as it arrived. It does not re-assemble,
+  because other modules' children need not survive a round trip.
+- **Cross-host links** come from setting the host on `$options['uri']` in
+  `assemble()`. TreeRouteStack then returns an absolute URL, as it does for
+  its own Hostname route.
+- **Only public sites get rules** (`Rules::active()`). This is what lets
+  editors preview a private site with their session: login cookies are
+  host-only.
+- **Unknown hosts are never redirected** for their host (the stack's internal
+  `web`, a bare IP). Only prefixes are corrected there.
+- **The API is not redirected** on a site's host: scripts in its pages may
+  call it relative to the page.
+- **Not with CleanUrl.** Both replace `site`.
+
+## Conventions
+
+- British English in user-visible copy and documentation.
+- Strict types, PSR-12. Comments explain why.
+- Every behaviour change comes with a test and a line under `## [Unreleased]`
+  in CHANGELOG.md.
+- Never declare `laminas/*` or `psr/*` in composer.json: Omeka's vendor
+  provides them.

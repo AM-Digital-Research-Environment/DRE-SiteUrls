@@ -1,0 +1,87 @@
+<?php
+/**
+ * Module configuration: the switch, the primary host, the redirect status
+ * and one row per site. Core wraps this in its own form with a CSRF token.
+ *
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var array{enabled: bool, primary_host: string, redirect_status: int, sites: array<int, array{host: string, bare: bool}>} $settings
+ * @var \Omeka\Api\Representation\SiteRepresentation[] $sites
+ * @var list<string> $reserved
+ * @var string $currentHost
+ */
+$escape = $this->plugin('escapeHtml');
+$escapeAttr = $this->plugin('escapeHtmlAttr');
+$translate = $this->plugin('translate');
+$primary = $settings['primary_host'] !== '' ? $settings['primary_host'] : $currentHost;
+?>
+<p class="explanation"><?= $escape($translate('Give a site a host of its own, served at its root (wm2w.example.org/item/1), or drop the /s/ segment on the primary host (/amira/item/1). Old addresses redirect to the new ones. A rule applies only once the rules are switched on and the site is public: a private site keeps /s/<slug>, so that editors can preview it while logged in. A site\'s own host needs DNS, a certificate and the web server\'s server_name before it is given here.')) ?></p>
+
+<div class="field">
+    <div class="field-meta">
+        <label for="dre-site-urls-enabled"><?= $escape($translate('Apply the rules')) ?></label>
+        <div class="field-description"><?= $escape($translate('Off: every site keeps core\'s /s/<slug> address, whatever the rows below say.')) ?></div>
+    </div>
+    <div class="inputs">
+        <input type="hidden" name="enabled" value="0">
+        <input type="checkbox" id="dre-site-urls-enabled" name="enabled" value="1"<?= $settings['enabled'] ? ' checked' : '' ?>>
+    </div>
+</div>
+
+<div class="field">
+    <div class="field-meta">
+        <label for="dre-site-urls-primary-host"><?= $escape($translate('Primary host')) ?></label>
+        <div class="field-description"><?= $escape($translate('The host of the admin, the API, logging in, and every site without a host of its own.')) ?></div>
+    </div>
+    <div class="inputs">
+        <input type="text" id="dre-site-urls-primary-host" name="primary_host" value="<?= $escapeAttr($primary) ?>" placeholder="data.example.org" autocomplete="off" spellcheck="false">
+    </div>
+</div>
+
+<div class="field">
+    <div class="field-meta">
+        <label for="dre-site-urls-redirect-status"><?= $escape($translate('Redirects')) ?></label>
+        <div class="field-description"><?= $escape($translate('Temporary while a rule is being tried; permanent once it is settled. Browsers keep a permanent redirect even after the rule is removed.')) ?></div>
+    </div>
+    <div class="inputs">
+        <select id="dre-site-urls-redirect-status" name="redirect_status">
+            <option value="302"<?= $settings['redirect_status'] === 302 ? ' selected' : '' ?>><?= $escape($translate('Temporary (302)')) ?></option>
+            <option value="301"<?= $settings['redirect_status'] === 301 ? ' selected' : '' ?>><?= $escape($translate('Permanent (301)')) ?></option>
+        </select>
+    </div>
+</div>
+
+<table class="tablesaw" data-tablesaw-mode="stack">
+    <thead>
+        <tr>
+            <th><?= $escape($translate('Site')) ?></th>
+            <th><?= $escape($translate('Host of its own')) ?></th>
+            <th><?= $escape($translate('Drop /s/')) ?></th>
+        </tr>
+    </thead>
+    <tbody>
+    <?php foreach ($sites as $site):
+        $id = $site->id();
+        $row = $settings['sites'][$id] ?? ['host' => '', 'bare' => false];
+        $name = 'sites[' . $id . ']';
+        $reservedSlug = in_array(strtolower($site->slug()), $reserved, true);
+    ?>
+        <tr>
+            <td>
+                <strong><?= $escape($site->title()) ?></strong><br>
+                <code>/s/<?= $escape($site->slug()) ?></code>
+                <?php if (!$site->isPublic()): ?>
+                <span class="o-icon-private" title="<?= $escapeAttr($translate('Private: no rule applies until it is public')) ?>" aria-label="<?= $escapeAttr($translate('Private')) ?>"></span>
+                <?php endif; ?>
+            </td>
+            <td>
+                <input type="text" name="<?= $escapeAttr($name . '[host]') ?>" value="<?= $escapeAttr($row['host']) ?>" placeholder="<?= $escapeAttr($translate('none')) ?>" aria-label="<?= $escapeAttr(sprintf($translate('Host of its own for %s'), $site->title())) ?>" autocomplete="off" spellcheck="false">
+            </td>
+            <td>
+                <input type="hidden" name="<?= $escapeAttr($name . '[bare]') ?>" value="0">
+                <input type="checkbox" name="<?= $escapeAttr($name . '[bare]') ?>" value="1"<?= $row['bare'] ? ' checked' : '' ?><?= $reservedSlug ? ' disabled' : '' ?> aria-label="<?= $escapeAttr(sprintf($translate('Serve %s at /%s'), $site->title(), $site->slug())) ?>">
+                <?php if ($reservedSlug): ?><br><small><?= $escape($translate('Slug already a top-level path')) ?></small><?php endif; ?>
+            </td>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+</table>

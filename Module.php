@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+
+namespace DRESiteUrls;
+
+use DRESiteUrls\Mvc\RedirectListener;
+use DRESiteUrls\Router\UrlMap;
+use DRESiteUrls\Settings\Bootstrap;
+use DRESiteUrls\Settings\Rules;
+use Laminas\EventManager\Event;
+use Laminas\EventManager\SharedEventManagerInterface;
+use Laminas\Http\Request as HttpRequest;
+use Laminas\Mvc\Controller\AbstractController;
+use Laminas\Mvc\MvcEvent;
+use Laminas\ServiceManager\ServiceLocatorInterface;
+use Laminas\View\Renderer\PhpRenderer;
+use Omeka\Api\Representation\SiteRepresentation;
+use Omeka\Module\AbstractModule;
+
+/**
+ * Wiring only. The route is {@see Router\SiteRoute}, the rules
+ * {@see Router\UrlMap} (filled by {@see Settings\Bootstrap}), the redirects
+ * {@see Mvc\RedirectListener}, and the contract for other modules
+ * {@see SiteUrls}.
+ */
+class Module extends AbstractModule
+{
+    /** JSON-LD key added to every site in the REST API: its public base URL. */
+    public const JSON_URL_KEY = 'o-module-dre-site-urls:url';
+
+    /** @return array<string, mixed> */
+    public function getConfig()
+    {
+        return include __DIR__ . '/config/module.config.php';
+    }
+
+    public function onBootstrap(MvcEvent $event): void
+    {
+        parent::onBootstrap($event);
+        $services = $this->getServiceLocator();
+        Bootstrap::configure(
+            $services->get('Omeka\Settings')->get(Rules::SETTING),
+            $services->get('Omeka\Connection'),
+            $event->getRequest()
+        );
+        // After the router (priority 1) and core's own route listeners, before
+        // dispatch. Returning a response from a route listener ends the request.
+        $event->getApplication()->getEventManager()->attach(
+            MvcEvent::EVENT_ROUTE,
+            [RedirectListener::class, 'onRoute'],
+            -100
+        );
+    }
+
+    public function install(ServiceLocatorInterface $services): void
+    {
+        $services->get('Omeka\Settings')->set(Rules::SETTING, Rules::normalise([]));
+    }
+
+    public function uninstall(ServiceLocatorInterface $services): void
+    {
+        $services->get('Omeka\Settings')->delete(Rules::SETTING);
+    }
+
+    public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
+    {
+        $sharedEventManager->attach(
+            SiteRepresentation::class,
+            'rep.resource.json',
+            [$this, 'addSiteUrlToJson']
+        );
+    }
+
+    /**
+     * Gives every site in the REST API its public base URL, so that clients
+     * outside Omeka (the AMIRA MCP server, scripts) never build
+     * `/s/<slug>` themselves.
+     *
+     * @param Event<object, array<string, mixed>> $event
+     */
+    public function addSiteUrlToJson(Event $event): void
+    {
+        $site = $event->getTarget();
+        if (!$site instanceof SiteRepresentation) {
+            return;
+        }
+        $jsonLd = $event->getParam('jsonLd');
+        if (!is_array($jsonLd)) {
+            return;
+        }
+        $jsonLd[self::JSON_URL_KEY] = UrlMap::isActive()
+            ? UrlMap::siteBase($site->slug(), true)
+            : $site->siteUrl(null, true);
+        $event->setParam('jsonLd', $jsonLd);
+    }
+
+    public function getConfigForm(PhpRenderer $renderer)
+    {
+        $services = $this->getServiceLocator();
+        $settings = Rules::normalise($services->get('Omeka\Settings')->get(Rules::SETTING));
+        $sites = $services->get('Omeka\ApiManager')->search('sites', ['sort_by' => 'title'])->getContent();
+        $config = $services->get('Config');
+        $request = $services->get('Request');
+        $currentHost = $request instanceof HttpRequest ? (string) $request->getUri()->getHost() : '';
+
+        return $renderer->render('dre-site-urls/config-form', [
+            'settings' => $settings,
+            'sites' => $sites,
+            'reserved' => Rules::reservedSegments($config['router']['routes'] ?? []),
+            'currentHost' => $currentHost,
+        ]);
+    }
+
+    public function handleConfigForm(AbstractController $controller)
+    {
+        $services = $this->getServiceLocator();
+        $config = $services->get('Config');
+        $translator = $services->get('MvcTranslator');
+        $input = $controller->params()->fromPost();
+
+        [$settings, $errors] = Rules::fromInput(
+            is_array($input) ? $input : [],
+            Bootstrap::sites($services->get('Omeka\Connection')),
+            Rules::reservedSegments($config['router']['routes'] ?? [])
+        );
+        if ($errors !== []) {
+            foreach ($errors as [$format, $arguments]) {
+                $controller->messenger()->addError(vsprintf($translator->translate($format), $arguments));
+            }
+            return false;
+        }
+        $services->get('Omeka\Settings')->set(Rules::SETTING, $settings);
+        return true;
+    }
+}

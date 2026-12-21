@@ -1,0 +1,56 @@
+{
+  "name": "am-digital-research-environment/dre-site-urls",
+  "description": "Public addresses for the sites of the Africa Multiple DRE Omeka S instance: a host of their own, or no /s/ segment.",
+  "type": "omeka-module",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/AM-Digital-Research-Environment/DRE-SiteUrls",
+  "authors": [
+    {
+      "name": "Frédérick Madore",
+      "homepage": "https://www.frederickmadore.com/",
+      "role": "Developer"
+    }
+  ],
+  "require": {
+    "php": ">=8.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "DRESiteUrls\\": "src/"
+    }
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^13.5",
+    "phpstan/phpstan": "^2.4",
+    "squizlabs/php_codesniffer": "^4.0"
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "DRESiteUrls\\Test\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "lint": "phpcs",
+    "lint:fix": "phpcbf",
+    "analyse": "phpstan analyse --no-progress",
+    "check": [
+      "@lint",
+      "@analyse",
+      "@test"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Run the PHPUnit suite against the Omeka S tree in OMEKA_PATH (its Laminas router and routes).",
+    "lint": "Check PSR-12 compliance.",
+    "lint:fix": "Fix what PHP_CodeSniffer can fix automatically.",
+    "analyse": "Run PHPStan against the Omeka S tree in OMEKA_PATH.",
+    "check": "Every CI gate except the php -l sweep and composer validate."
+  },
+  "config": {
+    "platform": {
+      "php": "8.4.1"
+    },
+    "sort-packages": true
+  }
+}
