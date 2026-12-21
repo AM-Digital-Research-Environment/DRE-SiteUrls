@@ -34,6 +34,7 @@
     "lint": "phpcs",
     "lint:fix": "phpcbf",
     "analyse": "phpstan analyse --no-progress",
+    "bump-version": "@php .github/scripts/bump-version.php",
     "check": [
       "@lint",
       "@analyse",

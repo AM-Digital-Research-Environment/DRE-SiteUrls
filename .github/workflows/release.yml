@@ -1,0 +1,163 @@
+name: Release
+
+# Builds the installable module zip for a version tag and attaches it to the
+# GitHub release, with that version's CHANGELOG section as its notes. The
+# archive is `git archive --prefix=DRESiteUrls/`, so .gitattributes'
+# export-ignore rules decide what ships.
+#
+# The tag is tested first: `gates` is the whole of ci.yml (PHP 8.4 and 8.5,
+# Omeka S 4.2.1 and 4.3.0) on the tagged tree. A tag cannot be retracted, so
+# one that fails its own checks must not ship an asset.
+#
+# Run it by hand with an existing tag to rebuild that release's zip and
+# replace its assets; the notes are left as they are.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build and upload, e.g. v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: CI suite on the tagged tree
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+    permissions:
+      contents: read
+
+  release:
+    name: Build and publish DRESiteUrls.zip
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        # Through the environment, not interpolated: a manual run's tag is free text.
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # module.ini and a dated CHANGELOG section must name the tag's version.
+      - name: Check declared versions match the tag
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: php .github/scripts/bump-version.php --check "$VERSION"
+
+      # The folder inside the zip must be exactly DRESiteUrls: Omeka matches the
+      # module directory against the namespace.
+      - name: Build DRESiteUrls.zip
+        run: |
+          git archive --format=zip --prefix=DRESiteUrls/ -o DRESiteUrls.zip HEAD
+          sha256sum DRESiteUrls.zip > DRESiteUrls.zip.sha256
+          cat DRESiteUrls.zip.sha256
+
+      # export-ignore fails silently both ways: a stale rule leaks development
+      # files, an over-broad one drops what Omeka loads. Either fails here.
+      - name: Verify archive contents
+        shell: bash
+        run: |
+          contents="$(unzip -Z1 DRESiteUrls.zip)"
+          fail=0
+          for required in DRESiteUrls/Module.php DRESiteUrls/config/module.ini \
+            DRESiteUrls/config/module.config.php DRESiteUrls/composer.json \
+            DRESiteUrls/view/dre-site-urls/config-form.phtml \
+            DRESiteUrls/README.md DRESiteUrls/CHANGELOG.md DRESiteUrls/LICENSE; do
+            if ! grep -qxF "$required" <<< "$contents"; then
+              echo "::error::${required} is missing from the archive"
+              fail=1
+            fi
+          done
+          for dir in src/Router src/Mvc src/Settings src/View/Helper src/Service; do
+            if ! grep -q "^DRESiteUrls/${dir}/.*\.php$" <<< "$contents"; then
+              echo "::error::DRESiteUrls/${dir}/ holds no PHP file in the archive"
+              fail=1
+            fi
+          done
+          while read -r path _; do
+            path="${path#/}"
+            if grep -qxF "DRESiteUrls/${path}" <<< "$contents" || grep -qF "DRESiteUrls/${path}/" <<< "$contents"; then
+              echo "::error::${path} is export-ignored but in the archive"
+              fail=1
+            fi
+          done < <(grep -E '^[^#[:space:]]+[[:space:]]+export-ignore' .gitattributes)
+          leaks='^DRESiteUrls/(vendor/|composer\.lock$|\.phpunit\.cache/)'
+          if grep -qE "$leaks" <<< "$contents"; then
+            echo "::error::development files leaked into the archive:"
+            grep -E "$leaks" <<< "$contents"
+            fail=1
+          fi
+          sha256sum -c DRESiteUrls.zip.sha256 || fail=1
+          echo "Archive holds $(grep -vc '/$' <<< "$contents") files."
+          exit "$fail"
+
+      - name: Publish release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists: replacing its assets."
+            gh release upload "$TAG" DRESiteUrls.zip DRESiteUrls.zip.sha256 --clobber
+            exit 0
+          fi
+
+          # Headings read `## [0.1.0] - 2026-12-21`. index(), not a regex, so the
+          # dots are not wildcards; the trailing space keeps 0.1.1 from 0.1.10.
+          awk -v v="$VERSION" '
+            index($0, "## [" v "] ") == 1 { found = 1; next }
+            /^## / && found { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error file=CHANGELOG.md::no '## [${VERSION}]' section to take the release notes from."
+            exit 1
+          fi
+
+          cat >> notes.md <<'EOF'
+
+          ## Installing
+
+          Download `DRESiteUrls.zip` below and unzip it into Omeka S's `modules/`
+          directory: it unpacks to a `DRESiteUrls/` folder. Then **Admin → Modules →
+          DRE Site URLs → Install** (or **Upgrade**). The rules start switched off, so
+          installing changes no address. To check the download, save
+          `DRESiteUrls.zip.sha256` beside it and run `sha256sum -c DRESiteUrls.zip.sha256`.
+
+          Do not use the "Source code" archives: they unpack to a folder named after
+          the repository, which the namespace will not resolve.
+          EOF
+
+          prerelease=''
+          case "$TAG" in *-*) prerelease='--prerelease' ;; esac
+          gh release create "$TAG" DRESiteUrls.zip DRESiteUrls.zip.sha256 \
+            --title "$TAG" --notes-file notes.md $prerelease

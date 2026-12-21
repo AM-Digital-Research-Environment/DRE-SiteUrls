@@ -58,6 +58,22 @@ own `url()` helper.
   the rules give to a site, never on another name.
 - **Not with CleanUrl.** Both replace `site`.
 
+## Releasing
+
+Fill `## [Unreleased]` in CHANGELOG.md as you work. Then, on a clean, green
+`main`:
+
+```bash
+composer bump-version -- X.Y.Z   # module.ini + the dated CHANGELOG heading; never edit the version by hand
+git commit -am "Release vX.Y.Z" && git tag vX.Y.Z && git push origin main vX.Y.Z
+```
+
+The tag runs `.github/workflows/release.yml`: the whole CI on the tagged
+tree, `--check` of the versions, the zip and its contents, then the GitHub
+release with that version's CHANGELOG section as its notes. Never build the
+zip by hand. Deploying is a separate step: the release zip's URL goes into
+omeka-s-docker's `deploy/amira/modules.txt`.
+
 ## Conventions
 
 - British English in user-visible copy and documentation.

@@ -6,6 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
 ### Added
 
 - Public addresses per site: at the root of a host of its own, or on the
@@ -30,6 +32,8 @@ All notable changes to this module are documented here. The format follows
   canonical and Open Graph URLs of the site's pages wrong. Only hosts entered
   in the module's settings are trusted, so the setting still protects against
   forged `Host` headers.
+- A release workflow: the tag runs the whole CI, checks the versions and
+  publishes `DRESiteUrls.zip` with its checksum.
 - Tested against Omeka S 4.2.1 and 4.3.0. The route wraps a Laminas Segment
   rather than extending it: laminas-router 3.19, shipped with Omeka S 4.3,
   marks Segment `@final`.
