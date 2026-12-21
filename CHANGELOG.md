@@ -30,4 +30,6 @@ All notable changes to this module are documented here. The format follows
   canonical and Open Graph URLs of the site's pages wrong. Only hosts entered
   in the module's settings are trusted, so the setting still protects against
   forged `Host` headers.
-- Tested against Omeka S 4.2.1 and 4.3.0.
+- Tested against Omeka S 4.2.1 and 4.3.0. The route wraps a Laminas Segment
+  rather than extending it: laminas-router 3.19, shipped with Omeka S 4.3,
+  marks Segment `@final`.
