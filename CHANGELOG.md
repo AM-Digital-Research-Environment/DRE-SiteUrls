@@ -6,6 +6,21 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A failure to read the rules is written to Omeka's log. The module still falls
+  back to core's addresses.
+
+### Fixed
+
+- Links built in a background job were `http://` for every site with a rule,
+  even on an instance served over https. They now have the scheme and port
+  Omeka gives the job, and https when nothing does.
+- On Omeka S 4.3, redirects and cross-host links follow the *Server URL*
+  setting's scheme and port, as core's own links do.
+- `SiteUrls::siteUrl()` left out the scheme and host while the rules were
+  switched off, where its contract promises an absolute URL.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

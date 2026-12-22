@@ -46,11 +46,7 @@ class Module extends AbstractModule
     {
         parent::onBootstrap($event);
         $services = $this->getServiceLocator();
-        Bootstrap::configure(
-            $services->get('Omeka\Settings')->get(Rules::SETTING),
-            $services->get('Omeka\Connection'),
-            $event->getRequest()
-        );
+        Bootstrap::configure($services, $event->getRequest());
         if (UrlMap::onDedicatedHost()) {
             Bootstrap::pointServerUrl($services->get('ViewHelperManager')->get('ServerUrl'));
         }

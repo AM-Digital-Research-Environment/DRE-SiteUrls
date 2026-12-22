@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace DRESiteUrls\Router;
 
+use Closure;
+
 /**
  * Where each site's public URLs live, for this request.
  *
@@ -50,9 +52,16 @@ final class UrlMap
 
     private static int $redirectStatus = 302;
 
+    /** @var (Closure(): ?array{scheme: string, host: string, port: ?int})|null */
+    private static ?Closure $serverOrigin = null;
+
     /**
      * @param array<string, array{host?: ?string, bare?: bool}> $rules Active rules, keyed by site slug.
      * @param ?string $currentHost The host of the request being served; null outside HTTP (jobs, CLI).
+     * @param (Closure(): ?array{scheme: string, host: string, port: ?int})|null $serverOrigin
+     *        Outside HTTP: what Omeka's serverUrl() answers, or null when nothing has told it. Asked
+     *        each time, because a job sets serverUrl() only after the modules have bootstrapped; it
+     *        then takes the place of $scheme and $port.
      */
     public static function configure(
         array $rules,
@@ -61,7 +70,8 @@ final class UrlMap
         string $scheme = 'https',
         ?int $port = null,
         string $basePath = '',
-        int $redirectStatus = 302
+        int $redirectStatus = 302,
+        ?Closure $serverOrigin = null
     ): void {
         self::reset();
         foreach ($rules as $slug => $rule) {
@@ -83,11 +93,10 @@ final class UrlMap
         self::$primaryHost = self::normaliseHost($primaryHost);
         self::$currentHost = self::normaliseHost($currentHost);
         self::$scheme = $scheme === 'http' ? 'http' : 'https';
-        // A default port is left out of every URL; any other (a local stack
-        // on :8080) is kept, since all its hosts answer on the same port.
-        self::$port = ($port === null || $port === 80 || $port === 443) ? null : $port;
+        self::$port = self::explicitPort($port);
         self::$basePath = rtrim($basePath, '/');
         self::$redirectStatus = $redirectStatus === 301 ? 301 : 302;
+        self::$serverOrigin = $serverOrigin;
     }
 
     public static function reset(): void
@@ -101,6 +110,7 @@ final class UrlMap
         self::$port = null;
         self::$basePath = '';
         self::$redirectStatus = 302;
+        self::$serverOrigin = null;
     }
 
     /** Whether any rule applies; when not, everything behaves as core. */
@@ -121,12 +131,29 @@ final class UrlMap
 
     public static function scheme(): string
     {
-        return self::$scheme;
+        $scheme = self::serverOrigin()['scheme'] ?? self::$scheme;
+        return $scheme === 'http' ? 'http' : 'https';
     }
 
     public static function port(): ?int
     {
-        return self::$port;
+        $origin = self::serverOrigin();
+        return $origin === null ? self::$port : self::explicitPort($origin['port']);
+    }
+
+    /** @return array{scheme: string, host: string, port: ?int}|null */
+    private static function serverOrigin(): ?array
+    {
+        return self::$serverOrigin === null ? null : (self::$serverOrigin)();
+    }
+
+    /**
+     * A default port is left out of every URL; any other (a local stack on
+     * :8080) is kept, since all its hosts answer on the same port.
+     */
+    private static function explicitPort(?int $port): ?int
+    {
+        return ($port === null || $port === 80 || $port === 443) ? null : $port;
     }
 
     public static function basePath(): string
@@ -250,7 +277,8 @@ final class UrlMap
     /** `scheme://host[:port]` for a host. */
     public static function origin(string $host): string
     {
-        return self::$scheme . '://' . $host . (self::$port !== null ? ':' . self::$port : '');
+        $port = self::port();
+        return self::scheme() . '://' . $host . ($port !== null ? ':' . $port : '');
     }
 
     /**
@@ -263,7 +291,9 @@ final class UrlMap
     {
         $prefix = self::prefixFor($slug);
         $path = self::$basePath . ($prefix === '' ? '/' : $prefix);
-        $host = $absolute ? (self::homeHostFor($slug) ?? self::$currentHost) : self::linkHostFor($slug);
+        $host = $absolute
+            ? (self::homeHostFor($slug) ?? self::$currentHost ?? self::normaliseHost(self::serverOrigin()['host'] ?? null))
+            : self::linkHostFor($slug);
         return $host === null ? $path : self::origin($host) . $path;
     }
 
