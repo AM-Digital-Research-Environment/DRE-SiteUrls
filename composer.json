@@ -35,7 +35,16 @@
     "lint:fix": "phpcbf",
     "analyse": "phpstan analyse --no-progress",
     "bump-version": "@php .github/scripts/bump-version.php",
+    "i18n": [
+      "@php .github/scripts/extract-strings.php",
+      "@php .github/scripts/build-mo.php"
+    ],
+    "i18n:check": [
+      "@php .github/scripts/extract-strings.php --check",
+      "@php .github/scripts/build-mo.php --check"
+    ],
     "check": [
+      "@i18n:check",
       "@lint",
       "@analyse",
       "@test"
@@ -46,6 +55,8 @@
     "lint": "Check PSR-12 compliance.",
     "lint:fix": "Fix what PHP_CodeSniffer can fix automatically.",
     "analyse": "Run PHPStan against the Omeka S tree in OMEKA_PATH.",
+    "i18n": "Regenerate language/template.pot and compile the catalogues.",
+    "i18n:check": "Fail when the template, a translation or a compiled catalogue is out of date.",
     "check": "Every CI gate except the php -l sweep and composer validate."
   },
   "config": {

@@ -88,6 +88,7 @@ jobs:
           for required in DRESiteUrls/Module.php DRESiteUrls/config/module.ini \
             DRESiteUrls/config/module.config.php DRESiteUrls/composer.json \
             DRESiteUrls/view/dre-site-urls/config-form.phtml \
+            DRESiteUrls/language/fr.mo \
             DRESiteUrls/README.md DRESiteUrls/CHANGELOG.md DRESiteUrls/LICENSE; do
             if ! grep -qxF "$required" <<< "$contents"; then
               echo "::error::${required} is missing from the archive"

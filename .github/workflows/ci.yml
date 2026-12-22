@@ -76,6 +76,9 @@ jobs:
           unzip -q "$RUNNER_TEMP/omeka.zip" -d "$RUNNER_TEMP"
           echo "OMEKA_PATH=$RUNNER_TEMP/omeka-s" >> "$GITHUB_ENV"
 
+      - name: Translations
+        run: composer i18n:check
+
       - name: Lint
         run: vendor/bin/phpcs
 
