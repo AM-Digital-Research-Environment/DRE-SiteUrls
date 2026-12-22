@@ -15,6 +15,14 @@ msgid "\"%s\" is not a host name."
 msgstr "« %s » n’est pas un nom d’hôte."
 
 #: view/dre-site-urls/config-form.phtml
+msgid "Address now"
+msgstr "Adresse actuelle"
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Address of each site"
+msgstr "Adresse de chaque site"
+
+#: view/dre-site-urls/config-form.phtml
 msgid "Apply the rules"
 msgstr "Appliquer les règles"
 
@@ -42,6 +50,14 @@ msgstr "Hôte propre au site : %s"
 msgid "Off: every site keeps core's /s/<slug> address, whatever the rows below say."
 msgstr "Désactivé : chaque site garde l’adresse /s/<slug> d’Omeka, quoi qu’indiquent les lignes ci-dessous."
 
+#: src/Settings/FormView.php
+msgid "Omeka's Server URL setting is empty. Enter the address of the primary host there (Settings), so that a forged Host header cannot change the links Omeka writes."
+msgstr "Le réglage Server URL d’Omeka est vide. Indiquez-y l’adresse de l’hôte principal (Paramètres), pour qu’un en-tête Host falsifié ne puisse pas modifier les liens écrits par Omeka."
+
+#: src/Settings/FormView.php
+msgid "Omeka's Server URL setting names \"%1$s\", but the primary host is \"%2$s\". They should be the same."
+msgstr "Le réglage Server URL d’Omeka indique « %1$s », mais l’hôte principal est « %2$s ». Ils devraient être identiques."
+
 #: view/dre-site-urls/config-form.phtml
 msgid "Permanent (301)"
 msgstr "Permanente (301)"
@@ -55,12 +71,20 @@ msgid "Private"
 msgstr "Privé"
 
 #: view/dre-site-urls/config-form.phtml
-msgid "Private: no rule applies until it is public"
-msgstr "Privé : aucune règle ne s’applique tant qu’il n’est pas public"
-
-#: view/dre-site-urls/config-form.phtml
 msgid "Redirects"
 msgstr "Redirections"
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Rule not applied: the slug is now a top-level path."
+msgstr "Règle non appliquée : le slug est maintenant un chemin de premier niveau."
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Rule saved, but the rules are switched off."
+msgstr "Règle enregistrée, mais les règles sont désactivées."
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Rule saved, but the site is private."
+msgstr "Règle enregistrée, mais le site est privé."
 
 #: view/dre-site-urls/config-form.phtml
 msgid "Serve %s at /%s"
@@ -101,6 +125,14 @@ msgstr "L’hôte « %1$s » est attribué à la fois à « %2$s » et à «
 #: view/dre-site-urls/config-form.phtml
 msgid "The host of the admin, the API, logging in, and every site without a host of its own."
 msgstr "L’hôte de l’administration, de l’API, de la connexion et de tout site sans hôte propre."
+
+#: src/Settings/FormView.php
+msgid "You are using \"%1$s\", but the primary host is \"%2$s\". Check that it is spelt correctly."
+msgstr "Vous utilisez « %1$s », mais l’hôte principal est « %2$s ». Vérifiez qu’il est bien orthographié."
+
+#: src/Settings/Rules.php
+msgid "You are using \"%1$s\", the host given to \"%2$s\", but the primary host is \"%3$s\": the admin would no longer open here. Correct one of them, or save this from the primary host."
+msgstr "Vous utilisez « %1$s », l’hôte attribué à « %2$s », mais l’hôte principal est « %3$s » : l’administration ne s’ouvrirait plus ici. Corrigez l’un des deux, ou enregistrez ce formulaire depuis l’hôte principal."
 
 #: view/dre-site-urls/config-form.phtml
 msgid "none"

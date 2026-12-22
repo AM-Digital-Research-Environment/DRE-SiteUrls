@@ -6,10 +6,20 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The settings page shows and links the address each site has now, and says why
+  a saved rule does not apply (the rules are off, the site is private, the slug
+  is reserved).
+- It warns when Omeka S 4.3's *Server URL* setting is empty or names another
+  host than the primary one, and when the primary host is not the one in use.
+
 ### Changed
 
 - A failure to read the rules is written to Omeka's log. The module still falls
   back to core's addresses.
+- Host fields are wide enough for a full host name, a private site is marked in
+  words, and the table's headers are tied to their columns for screen readers.
 
 ### Fixed
 
@@ -37,6 +47,8 @@ All notable changes to this module are documented here. The format follows
 - The form refuses a save that would close the admin to whoever sends it: the
   host in use is given to a site and the primary host, mistyped, is another
   name. Undoing it took the database.
+- A refused save kept none of what was typed. The form now comes back as it was
+  sent, with each error beside its field.
 
 ## [0.2.0] - 2026-12-22
 

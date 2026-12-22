@@ -1,0 +1,65 @@
+/* The configuration form of DRE Site URLs, on top of Omeka's admin styles. */
+
+.dre-site-urls-sites td {
+    vertical-align: top;
+}
+
+.dre-site-urls-sites .site-slug,
+.dre-site-urls-sites .site-private,
+.dre-site-urls-sites .rule-state {
+    display: block;
+}
+
+.dre-site-urls-sites .site-private,
+.dre-site-urls-sites .rule-state {
+    font-size: 0.875em;
+}
+
+.dre-site-urls-sites .public-address {
+    overflow-wrap: anywhere;
+}
+
+/* Omeka's table layout is fixed: without widths, a real host name
+   (wm2w.africamultiple.uni-bayreuth.de) is cut off in a quarter of the page. */
+.dre-site-urls-sites .col-site {
+    width: 25%;
+}
+
+.dre-site-urls-sites .col-host {
+    width: 38%;
+}
+
+.dre-site-urls-sites .col-bare {
+    width: 11%;
+}
+
+.dre-site-urls-sites input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.dre-site-urls-sites input[aria-invalid="true"],
+#dre-site-urls-primary-host[aria-invalid="true"] {
+    border-color: #a91919;
+}
+
+.dre-site-urls-errors,
+.dre-site-urls-warnings {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.5;
+}
+
+.dre-site-urls-errors {
+    margin-top: 0.5em;
+    color: #a91919;
+}
+
+/* Omeka's own warning colour is too light for text on white. */
+.dre-site-urls-warnings li {
+    margin-bottom: 1em;
+    padding: 0.5em 0.75em;
+    border-left: 4px solid #f3a427;
+    background: #fdf3e1;
+}

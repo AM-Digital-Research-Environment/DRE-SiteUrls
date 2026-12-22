@@ -6,7 +6,7 @@ name: Release
 # export-ignore rules decide what ships.
 #
 # The tag is tested first: `gates` is the whole of ci.yml (PHP 8.4 and 8.5,
-# Omeka S 4.2.1 and 4.3.0) on the tagged tree. A tag cannot be retracted, so
+# Omeka S 4.2.1 and 4.3.0, the module installed in both) on the tagged tree. A tag cannot be retracted, so
 # one that fails its own checks must not ship an asset.
 #
 # Run it by hand with an existing tag to rebuild that release's zip and
@@ -89,6 +89,7 @@ jobs:
             DRESiteUrls/config/module.config.php DRESiteUrls/composer.json \
             DRESiteUrls/view/dre-site-urls/config-form.phtml \
             DRESiteUrls/language/fr.mo \
+            DRESiteUrls/asset/css/config-form.css \
             DRESiteUrls/README.md DRESiteUrls/CHANGELOG.md DRESiteUrls/LICENSE; do
             if ! grep -qxF "$required" <<< "$contents"; then
               echo "::error::${required} is missing from the archive"

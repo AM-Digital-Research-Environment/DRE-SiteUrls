@@ -18,6 +18,14 @@ msgid "\"%s\" is not a host name."
 msgstr ""
 
 #: view/dre-site-urls/config-form.phtml
+msgid "Address now"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Address of each site"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
 msgid "Apply the rules"
 msgstr ""
 
@@ -45,6 +53,14 @@ msgstr ""
 msgid "Off: every site keeps core's /s/<slug> address, whatever the rows below say."
 msgstr ""
 
+#: src/Settings/FormView.php
+msgid "Omeka's Server URL setting is empty. Enter the address of the primary host there (Settings), so that a forged Host header cannot change the links Omeka writes."
+msgstr ""
+
+#: src/Settings/FormView.php
+msgid "Omeka's Server URL setting names \"%1$s\", but the primary host is \"%2$s\". They should be the same."
+msgstr ""
+
 #: view/dre-site-urls/config-form.phtml
 msgid "Permanent (301)"
 msgstr ""
@@ -58,11 +74,19 @@ msgid "Private"
 msgstr ""
 
 #: view/dre-site-urls/config-form.phtml
-msgid "Private: no rule applies until it is public"
+msgid "Redirects"
 msgstr ""
 
 #: view/dre-site-urls/config-form.phtml
-msgid "Redirects"
+msgid "Rule not applied: the slug is now a top-level path."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Rule saved, but the rules are switched off."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Rule saved, but the site is private."
 msgstr ""
 
 #: view/dre-site-urls/config-form.phtml
@@ -103,6 +127,14 @@ msgstr ""
 
 #: view/dre-site-urls/config-form.phtml
 msgid "The host of the admin, the API, logging in, and every site without a host of its own."
+msgstr ""
+
+#: src/Settings/FormView.php
+msgid "You are using \"%1$s\", but the primary host is \"%2$s\". Check that it is spelt correctly."
+msgstr ""
+
+#: src/Settings/Rules.php
+msgid "You are using \"%1$s\", the host given to \"%2$s\", but the primary host is \"%3$s\": the admin would no longer open here. Correct one of them, or save this from the primary host."
 msgstr ""
 
 #: view/dre-site-urls/config-form.phtml

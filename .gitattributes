@@ -5,7 +5,7 @@
 
 # Release archive contents: `git archive --prefix=DRESiteUrls/` builds the
 # installable zip and honours every `export-ignore` below. What ships is what
-# Omeka needs at run time (Module.php, config/, src/, view/, language/) plus
+# Omeka needs at run time (Module.php, config/, src/, view/, asset/, language/) plus
 # composer.json, README, LICENSE and CHANGELOG.
 /.gitattributes   export-ignore
 /.gitignore       export-ignore
