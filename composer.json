@@ -31,6 +31,7 @@
   },
   "scripts": {
     "test": "phpunit",
+    "test:integration": "phpunit --testsuite integration",
     "lint": "phpcs",
     "lint:fix": "phpcbf",
     "analyse": "phpstan analyse --no-progress",
@@ -52,12 +53,13 @@
   },
   "scripts-descriptions": {
     "test": "Run the PHPUnit suite against the Omeka S tree in OMEKA_PATH (its Laminas router and routes).",
+    "test:integration": "Install Omeka S and the module in OMEKA_INSTANCE, on an empty database, and send it requests.",
     "lint": "Check PSR-12 compliance.",
     "lint:fix": "Fix what PHP_CodeSniffer can fix automatically.",
     "analyse": "Run PHPStan against the Omeka S tree in OMEKA_PATH.",
     "i18n": "Regenerate language/template.pot and compile the catalogues.",
     "i18n:check": "Fail when the template, a translation or a compiled catalogue is out of date.",
-    "check": "Every CI gate except the php -l sweep and composer validate."
+    "check": "Every CI gate except the integration suite, the php -l sweep and composer validate."
   },
   "config": {
     "platform": {

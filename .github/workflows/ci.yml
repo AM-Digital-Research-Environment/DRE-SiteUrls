@@ -87,3 +87,74 @@ jobs:
 
       - name: Test
         run: vendor/bin/phpunit
+
+  # The archive a release ships, installed by Omeka's own module manager in a
+  # real Omeka S and asked for pages over HTTP. The unit suite cannot see the
+  # module's wiring: v0.1.0 passed it and could not be installed.
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        omeka:
+          - version: '4.2.1'
+            sha256: cc27d1c7aca0209523d19aa285f4a08e29e34950dcc446951a7c1311de348e82
+          - version: '4.3.0'
+            sha256: b2412ba666acd5de9f6e85508878dfc819e4c202d986b16ea1ca0f8de09a2815
+    name: Installed in Omeka S ${{ matrix.omeka.version }}
+    env:
+      OMEKA_VERSION: ${{ matrix.omeka.version }}
+      OMEKA_SHA256: ${{ matrix.omeka.sha256 }}
+    services:
+      # The image and digest production runs (omeka-s-docker).
+      mysql:
+        image: mysql:9.7.2@sha256:c7cb87a9822f499375287930cbff71d6d3b201e346b45108b1115b435ee2df13
+        env:
+          MYSQL_DATABASE: omeka
+          MYSQL_USER: omeka
+          MYSQL_PASSWORD: omeka
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || '' }}
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: dom, intl, json, mbstring, pdo_mysql, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install development tools
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Download the official Omeka S release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/omeka/omeka-s/releases/download/v${OMEKA_VERSION}/omeka-s-${OMEKA_VERSION}.zip" -o "$RUNNER_TEMP/omeka.zip"
+          echo "${OMEKA_SHA256}  $RUNNER_TEMP/omeka.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/omeka.zip" -d "$RUNNER_TEMP"
+          echo "OMEKA_PATH=$RUNNER_TEMP/omeka-s" >> "$GITHUB_ENV"
+          echo "OMEKA_INSTANCE=$RUNNER_TEMP/omeka-s" >> "$GITHUB_ENV"
+
+      - name: Unpack the module and name the empty database
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --prefix=DRESiteUrls/ HEAD | tar -x -C "$OMEKA_INSTANCE/modules"
+          printf 'user = "omeka"\npassword = "omeka"\ndbname = "omeka"\nhost = "127.0.0.1"\nport = 3306\n' \
+            > "$OMEKA_INSTANCE/config/database.ini"
+
+      - name: Install, visit and configure
+        run: vendor/bin/phpunit --testsuite integration
