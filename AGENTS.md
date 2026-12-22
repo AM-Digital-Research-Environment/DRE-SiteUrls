@@ -16,6 +16,7 @@ each of them owes.
 ```bash
 composer install
 OMEKA_PATH=/abs/path/omeka-s composer check   # translations + phpcs + PHPStan level 8 + PHPUnit
+OMEKA_PATH=… OMEKA_INSTANCE=… composer test:integration   # installs Omeka and the module on an empty database (README.md, Development)
 composer i18n                                 # after adding, changing or removing a translatable string; then translate it in language/fr.po
 ```
 
@@ -39,12 +40,20 @@ own `url()` helper.
   `SiteRoute::REDIRECT_FROM` (the prefix length) and `Mvc\RedirectListener`
   cuts the prefix out of the path as it arrived. It does not re-assemble,
   because other modules' children need not survive a round trip.
+- **The redirect listener runs at priority 2**, before Laminas' router and
+  Omeka's route listeners (all at 1), and matches the route itself. Later, core
+  has already answered an admin page with a bare `/login` and a private site
+  with a 404.
+- **A job has no request.** `perform-job.php` sets `serverUrl()` after the
+  modules have bootstrapped, so outside HTTP `UrlMap` asks it for the scheme
+  each time a link is built. Never read either of them once in `onBootstrap`.
 - **Cross-host links** come from setting the host on `$options['uri']` in
   `assemble()`. TreeRouteStack then returns an absolute URL, as it does for
   its own Hostname route.
 - **Only public sites get rules** (`Rules::active()`). This is what lets
   editors preview a private site with their session: login cookies are
-  host-only.
+  host-only. A bare site whose slug is a reserved path gets none either,
+  whenever it became one.
 - **Unknown hosts are never redirected** for their host (the stack's internal
   `web`, a bare IP). Only prefixes are corrected there.
 - **The API is not redirected** on a site's host: scripts in its pages may
@@ -56,11 +65,16 @@ own `url()` helper.
   the router.
 - **Omeka S 4.3's Server URL setting fixes `serverUrl()`'s host.**
   `Bootstrap::pointServerUrl()` sets it to the request's host only on a host
-  the rules give to a site, never on another name.
+  the rules give to a site, never on another name. Canonical links to the API
+  routes stay on the primary host all the same (`View\Helper\Url`): they are
+  the records' `@id`.
 - **install(), upgrade() and uninstall() run while the module is inactive**,
   when Omeka does not autoload `src/`: no `DRESiteUrls\` class may be used
   there. v0.1.0 used `Settings\Rules` and could not be installed.
   `LifecycleTest` runs them in a child PHP with Omeka's autoloader only.
+- **Wiring is tested in `tests/Integration` only.** A change to `Module.php`, a
+  priority, a listener or the form needs a case there; the unit suite builds
+  its router and helpers by hand and cannot see it.
 - **Not with CleanUrl.** Both replace `site`.
 
 ## Releasing

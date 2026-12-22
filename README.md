@@ -12,8 +12,8 @@ DRE instance (AMIRA, data.africamultiple.uni-bayreuth.de). A site can be:
 
 What the module does once a rule applies:
 
-- **Routes.** Core's `site` route is replaced by a subclass that also matches
-  the new addresses. Its child routes, core's and every other module's, are
+- **Routes.** Core's `site` route is replaced by one that wraps it and also
+  matches the new addresses. Its child routes, core's and every other module's, are
   unchanged, so `/item/5`, `/page/about` and `/dre-search` work on a site's own
   host as they do under `/s/<slug>/`. Top-level routes (`/admin`, `/api`,
   `/files`, `/dre-search/api`, `/robots.txt`, …) keep working on every host.
@@ -32,11 +32,18 @@ What the module does once a rule applies:
   in use, and a site's base URL ([docs/INTEGRATION.md](docs/INTEGRATION.md)).
 
 **Omeka S 4.3** added a *Server URL* setting (Admin → Settings) that fixes the
-scheme and host of every absolute link Omeka writes. Fill it with the primary
-host (`https://data.africamultiple.uni-bayreuth.de`), so that a forged `Host`
-header cannot change them. The module then points `serverUrl()` at a site's
-own host on that host only, and keeps absolute cross-host links from being
-prefixed twice by Omeka's `url()` helper.
+scheme and host of every absolute link Omeka writes, so that a forged `Host`
+header cannot change them. Upgrading to 4.3 fills it in from the address the
+upgrade was run on, so check afterwards that it is the primary host with
+`https` (`https://data.africamultiple.uni-bayreuth.de`); this module's settings
+page warns when the two hosts differ. The module then:
+
+- takes the scheme and port of its own links and redirects from that setting;
+- points `serverUrl()` at a site's own host, on that host only;
+- keeps absolute cross-host links from being prefixed twice by Omeka's `url()`
+  helper;
+- keeps the canonical links to the REST API, which are the records' JSON-LD
+  identifiers, on the primary host everywhere.
 
 Rules apply only **once switched on** and only to **public sites**. A private
 site keeps `/s/<slug>`, so editors can preview it on the primary host with
@@ -53,9 +60,17 @@ reading, and the admin stays on the primary host.
 - **Redirects.** Temporary (302) while a rule is being tried; permanent (301)
   once it is settled. Browsers keep a 301 even after the rule is removed.
 - **One row per site.** Each row takes a host of its own, or *Drop /s/*. A slug
-  that is already a top-level path (such as `admin` or `api`) cannot drop `/s/`.
+  that is already a top-level path (such as `admin` or `api`) or a page of every
+  site (such as `item` or `page`) cannot drop `/s/`. Beside it is the address the
+  site has now, and why a saved rule does not apply yet, if it does not.
 
-Rows are stored by site id, so renaming a slug keeps its row.
+Rows are stored by site id, so renaming a slug keeps its row. If the new slug
+is a reserved path, the site goes back to `/s/<slug>` until it is changed.
+
+The form refuses a save that would close the admin on the host you are using.
+If the admin is out of reach all the same (a primary host whose DNS has gone,
+say), delete the `dre_site_urls` row of Omeka's `setting` table: every site is
+back at `/s/<slug>`.
 
 ## Giving a site a host of its own
 
@@ -76,14 +91,23 @@ Do it in this order:
 
 ## Development
 
-The tests run against a real Omeka S 4.2.1 tree: its Laminas router and its own
+The unit tests run against a real Omeka S tree: its Laminas router and its own
 `routes.config.php`, with the module's route merged in. A change to core's
-`site` route therefore shows up here.
+`site` route therefore shows up here. CI runs them on 4.2.1 and 4.3.0.
 
 ```bash
-curl -fsSL https://github.com/omeka/omeka-s/releases/download/v4.2.1/omeka-s-4.2.1.zip -o omeka.zip && unzip -q omeka.zip   # outside the repository
+curl -fsSL https://github.com/omeka/omeka-s/releases/download/v4.3.0/omeka-s-4.3.0.zip -o omeka.zip && unzip -q omeka.zip   # outside the repository
 composer install
-OMEKA_PATH=/abs/path/omeka-s composer check    # phpcs, PHPStan level 8, PHPUnit
+OMEKA_PATH=/abs/path/omeka-s composer check    # translations, phpcs, PHPStan level 8, PHPUnit
+```
+
+The integration suite installs Omeka and the module, starts PHP's web server and
+sends it requests. Give it a tree of its own and an **empty** database:
+
+```bash
+cp -r /path/to/this/checkout /abs/path/omeka-s/modules/DRESiteUrls    # or a symbolic link
+$EDITOR /abs/path/omeka-s/config/database.ini                         # the empty database
+OMEKA_PATH=/abs/path/omeka-s OMEKA_INSTANCE=/abs/path/omeka-s composer test:integration
 ```
 
 The module must not be installed alongside CleanUrl, which replaces the same

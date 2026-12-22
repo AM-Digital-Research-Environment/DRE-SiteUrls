@@ -1,4 +1,4 @@
-# The module against the real Omeka S 4.2.1 classes in OMEKA_PATH, which is
+# The module against the real Omeka S classes in OMEKA_PATH, which is
 # where Laminas and Doctrine come from at run time too.
 parameters:
     level: 8

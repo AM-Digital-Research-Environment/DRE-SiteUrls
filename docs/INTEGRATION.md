@@ -40,117 +40,49 @@ offers them.
 
 ## Repository by repository
 
-Status as checked on 2026-12-21. Line references are to each repository's
-`main`/`master` on that day.
+Status as checked on 2026-12-22, on each repository's `main`/`master`. Every
+change this plan asked for before the first sub-site is on `main`.
 
-### DRE Search
+| Repository | State |
+|---|---|
+| DRE Search | Done: links through the router; corpora per site from the admin (1.50.0) |
+| DRE SEO | Done: robots.txt, sitemaps and IndexNow per host (`src/Service/SiteHosts.php`) |
+| DRE Visualizations | Done: `site-base` comes from the router in every template |
+| DRE Linked Data | Done: `UriScheme` asks `SiteUrls`, with `/s/<slug>` as fallback |
+| DRE theme | Done: `IsHomePage` at the root of a host |
+| AMIRA MCP server | Done: reads `o-module-dre-site-urls:url` |
+| omeka-s-docker | v0.2.0 in `deploy/amira/modules.txt`; Matomo per host is open |
+| MongoDB2OmekaS | Nothing to do |
 
-- **Links.** `src/View/SurfaceBootstrap.php:187` builds
-  `basePath('/s/' . $siteSlug . '/item')`. Change it to the router:
-  `url('site/resource', ['site-slug' => …, 'controller' => 'item'])`. Then
-  check the Svelte client for any other path it joins onto `/s/`.
-- **The results page and the header bar** are `site/dre-search`, a child of
-  `site`, so they follow automatically (`wm2w…/dre-search`). The browser's
-  calls go to `/dre-search/api/*`, a top-level route that is the same origin on
-  every host. Nothing changes there.
-- **A search for every sub-site, without code.** Today a site's corpora are
-  declared in `config/module.config.php` (`'sites' => ['icdl']` on four
-  profiles). That makes each new sub-site a release. To scale:
-  - Let an admin attach existing profiles to a site, under
-    **Sites → *{site}* → DRE Search**, instead of `sites` in config.
-  - Add one generic profile kind, "the items of this site": its scope is
-    `item_site.site_id = <the site>`, the facets of the shared research-item
-    mapping, and one collection per site that enables it. A new showcase then
-    gets a working search page by ticking a box and reindexing.
-  - Keep the cross-site block and union guards keyed on `site_id`.
-- **Typesense documents** must keep storing ids, not URLs, so that a change of
-  host or prefix never needs a reindex. Check that no mapper stores a page URL.
+### What each one must keep doing
 
-### DRE SEO
+- **DRE Search.** Typesense documents store ids, not URLs, so that a change of
+  host or prefix never needs a reindex. Cross-site blocks and union guards are
+  keyed on `site_id`.
+- **DRE SEO.** Prefer the router or `SiteUrls::siteUrl()` to `serverUrl(true)`,
+  and never rebuild the host from the request. On Omeka S 4.2, `serverUrl()` is
+  the request's `Host` header, so a request on any name advertises that name;
+  4.3's *Server URL* setting closes that once filled in, and this module
+  re-points it on a site's own host only.
+- **DRE Visualizations.** The snapshot at `/s/{site}/dre-data/` and the embed
+  controller are children of `site` and follow by themselves. The
+  canonical-site setting and the `item_site` join stay as they are.
+- **DRE Linked Data.** IRIs come from the configured base URI, never from the
+  host.
+- **DRE theme.** Links to AMIRA from a sub-site are absolute, which the router
+  does. Each host gets its own web app manifest: a PWA's scope is per origin.
+- **AMIRA MCP server.** `amira_url` never comes from a slug joined to a base.
+- **MongoDB2OmekaS.** Assign `o:site` explicitly and preserve existing
+  memberships on update. That is what makes a shared-pool sub-site possible.
 
-- **robots.txt and sitemaps per host.** On a site's own host, `/robots.txt`
-  must list only that host's sitemap, and `/sitemap.xml` must be that site's
-  sitemap. Today the module answers for the instance and writes the request
-  host into the `Sitemap:` line: under `Host: wm2w…` it already says
-  `https://wm2w…/sitemap.xml`. Use `SiteUrls::siteForHost()` to choose the
-  site, and `SiteUrls::hosts()` to leave dedicated-host sites out of the
-  primary host's sitemap index.
-- **IndexNow.** Submit each URL with its own host, and serve the key file on
-  every host (IndexNow checks the key on the URL's host).
-- **Canonical and `og:url`** come from `serverUrl(true)`. On Omeka S 4.2 that
-  is the request's `Host` header, so a request on any name (the IP address,
-  a forged header) advertises that name: a gap today, unrelated to sub-sites.
-  Omeka S 4.3's *Server URL* setting closes it once filled in, and this module
-  re-points `serverUrl()` on a site's own host only, so `serverUrl(true)` is
-  right on every known host. Prefer the router or `SiteUrls::siteUrl()` all the
-  same; never rebuild the host from the request.
-- **Per-site identity** (publisher, noindex, sitemap opt-in) already exists
-  (1.5.0). Nothing more is needed there.
+Record identifiers do not depend on this module's rules: the JSON-LD `@id` of a
+record names the primary host on every host.
 
-### DRE Visualizations
+## Still to do
 
-- Six templates build `basePath() . '/s/' . slug`: `featured-collections`,
-  `partials/async-surface`, `photo-browse`, `partials/content-neighbours`,
-  `sibling-items-sparkline` and `similar-items`. Replace the string with
-  `$site->siteUrl()` and pass that as `site-base`. The scripts that join paths
-  onto `site-base` need no change.
-- The snapshot at `/s/{site}/dre-data/` and the embed controller are children
-  of `site`. They follow automatically.
-- The canonical-site setting and the `item_site` join stay as they are.
-
-### DRE Linked Data
-
-- IRIs are safe: the base URI is configured, and under `Host: wm2w…` the IRIs
-  still name `data.…` (checked).
-- `src/Projection/UriScheme.php:76` and `:82` build page links as
-  `base . '/s/' . slug . …`. Use `SiteUrls::siteUrl($slug)` when the module is
-  present, so that `schema:url` / `foaf:page` name the page's real address and
-  not a redirect.
-
-### DRE theme
-
-- `helper/IsHomePage.php` compares the request path with the site's path and
-  gives up when either is empty. For a site at the root of a host, both are
-  `''`, so the home page is never detected. Treat `''` as `/`.
-- `helper/PwaManifest.php` already goes through the router, so `start_url` and
-  `scope` follow. Each host gets its own manifest, which is right: a PWA's scope
-  is per origin.
-- Search the theme for links written as `/s/amira` or the full primary URL.
-  Links to AMIRA from a sub-site must be absolute (the router does this) or
-  per-site theme settings.
-
-### AMIRA MCP server
-
-- `amira_url` must come from `o-module-dre-site-urls:url` (read `/api/sites/1`
-  at start-up and on each snapshot), not from `AMIRA_SITE_BASE` + `/s/amira`.
-  Without that change, AMIRA dropping `/s/` makes every citation link a
-  redirect.
-
-### omeka-s-docker
-
-- After the first release, add the zip to `deploy/amira/modules.txt`.
-- Document the host nginx `server_name` step and the wildcard option in a
-  `deploy/amira/` note next to `MCP_HOST_NGINX.md`. Keep `SERVER_NAME` to the
-  primary host.
-- **Matomo.** nginx injects one `MATOMO_SITE_ID` for every host. For a
-  separate count per sub-site, replace it with a `map $host` in
-  `_docker/analytics/nginx-analytics-http.conf`.
-
-### MongoDB2OmekaS
-
-Nothing about URLs. Keep assigning `o:site` explicitly and preserving existing
-memberships on update. That is what makes a shared-pool sub-site possible.
-
-## Order of work
-
-1. This module, released with the rules off.
-2. Links (no behaviour change while the rules are off): DRE Search
-   `SurfaceBootstrap`, the six DRE Visualizations templates, DRE Linked Data
-   `UriScheme`, the theme's `IsHomePage`.
-3. DRE SEO per-host robots, sitemaps and IndexNow.
-4. AMIRA MCP server reading `o-module-dre-site-urls:url`.
-5. DRE Search per-site corpora from the admin (the scalable part; it does not
-   block the first sub-site).
-6. Switch on: wm2w first (after DNS, certificate and host nginx), then decide
-   whether AMIRA drops `/s/` (`/amira/…`) or takes the root of the primary
-   host.
+1. **Matomo** (omeka-s-docker). nginx injects one `MATOMO_SITE_ID` for every
+   host. For a separate count per sub-site, replace it with a `map $host` in
+   `_docker/analytics/nginx-analytics-http.conf`.
+2. **Switch on.** wm2w first (after DNS, certificate and host nginx; README.md
+   has the steps), then decide whether AMIRA drops `/s/` (`/amira/…`) or takes
+   the root of the primary host. Keep `SERVER_NAME` to the primary host.
