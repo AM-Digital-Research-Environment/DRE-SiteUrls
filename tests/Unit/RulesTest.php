@@ -115,14 +115,24 @@ final class RulesTest extends TestCase
         self::assertStringContainsString($message, implode("\n", $texts));
     }
 
+    public function testErrorsNameTheFieldTheyAreAbout(): void
+    {
+        [, $errors] = Rules::fromInput([
+            'primary_host' => 'not a host',
+            'sites' => [1 => ['host' => 'x_y'], 4 => ['host' => 'wm2w.example.org', 'bare' => '1'], 5 => ['bare' => '1']],
+        ], self::SITES, ['admin']);
+        self::assertSame([Rules::FIELD_PRIMARY_HOST, 1, 4, 5], array_column($errors, 2));
+    }
+
     public function testReservedSegmentsComeFromTheRouterConfiguration(): void
     {
         $config = require DRE_SITE_URLS_OMEKA_PATH . '/application/config/routes.config.php';
-        $reserved = Rules::reservedSegments($config['router']['routes'] + [
+        $reserved = Rules::reservedSegments(array_replace_recursive($config['router']['routes'], [
             'dre-search' => ['options' => ['route' => '/dre-search/api/:action']],
+            'site' => ['child_routes' => ['dre-data' => ['options' => ['route' => '/dre-data[/:file]']]]],
             'regex' => ['options' => ['regex' => '/(?<lang>[a-z]{2})/x']],
-        ]);
-        foreach (['admin', 'api', 'api-local', 'login', 'logout', 'install', 'maintenance', 'search', 'iiif-viewer', 'dre-search', 'files', 's', 'analytics'] as $segment) {
+        ]));
+        foreach (['admin', 'api', 'api-local', 'login', 'logout', 'install', 'maintenance', 'search', 'iiif-viewer', 'dre-search', 'files', 's', 'analytics', 'item', 'media', 'item-set', 'page', 'cross-site-search', 'dre-data'] as $segment) {
             self::assertContains($segment, $reserved, $segment);
         }
         self::assertNotContains('amira', $reserved);

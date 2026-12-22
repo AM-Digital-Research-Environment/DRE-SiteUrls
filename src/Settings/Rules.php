@@ -28,14 +28,19 @@ final class Rules
     /**
      * First path segments that are never a bare slug: Omeka's own document
      * root (files, assets, the installer's directories) and what the AMIRA
-     * deployment's nginx answers before Omeka sees the request. The
-     * top-level routes are added from the router configuration
-     * ({@see reservedSegments()}).
+     * deployment's nginx answers before Omeka sees the request, then the
+     * pages of a site (`/item/1`), which a bare `/item` would hide on a host
+     * that has a site at its root. Top-level routes and the other pages of a
+     * site are added from the router configuration ({@see reservedSegments()}).
      */
     public const RESERVED = [
         's', 'files', 'application', 'modules', 'themes', 'config', 'data', 'logs', 'vendor',
         'analytics', 'mcp', 'curator', 'sparql', '.well-known', 'index.php',
+        'item', 'media', 'item-set', 'page',
     ];
+
+    /** The field an error of {@see fromInput()} is about, when it is not a site's row. */
+    public const FIELD_PRIMARY_HOST = 'primary_host';
 
     /**
      * @param mixed $stored The setting as Omeka returns it.
@@ -70,13 +75,17 @@ final class Rules
     /**
      * The rules in force: enabled, and only for sites that exist and are
      * public. A private site keeps core's `/s/<slug>` so that editors can
-     * preview it with their session on the primary host.
+     * preview it with their session on the primary host. So does one whose
+     * slug has become a reserved path since its rule was saved (the site was
+     * renamed, or a module added a route): `/s/api` redirected to `/api` would
+     * put the REST API where the site was.
      *
      * @param mixed $stored The setting as Omeka returns it.
      * @param array<int, array{slug: string, is_public: bool}> $sites Every site, by id.
+     * @param list<string> $reserved First path segments a bare slug may not take.
      * @return array<string, array{host: ?string, bare: bool}> keyed by slug
      */
-    public static function active($stored, array $sites): array
+    public static function active($stored, array $sites, array $reserved = self::RESERVED): array
     {
         $settings = self::normalise($stored);
         if (!$settings['enabled'] || $settings['primary_host'] === '') {
@@ -85,6 +94,9 @@ final class Rules
         $rules = [];
         foreach ($settings['sites'] as $id => $row) {
             if (!isset($sites[$id]) || !$sites[$id]['is_public']) {
+                continue;
+            }
+            if ($row['bare'] && self::isReserved($sites[$id]['slug'], $reserved)) {
                 continue;
             }
             $rules[$sites[$id]['slug']] = [
@@ -101,9 +113,10 @@ final class Rules
      * @param array<string, mixed> $input The posted form.
      * @param array<int, array{slug: string, is_public: bool}> $sites Every site, by id.
      * @param list<string> $reserved First path segments a bare slug may not take.
-     * @return array{0: array{enabled: bool, primary_host: string, redirect_status: int, sites: array<int, array{host: string, bare: bool}>}, 1: list<array{0: string, 1: list<string>}>}
+     * @return array{0: array{enabled: bool, primary_host: string, redirect_status: int, sites: array<int, array{host: string, bare: bool}>}, 1: list<array{0: string, 1: list<string>, 2: int|string}>}
      *         The settings to store, and the errors as untranslated sprintf
-     *         formats with their arguments (stored only when there are none).
+     *         formats, their arguments and the field they are about: a site's
+     *         id or {@see self::FIELD_PRIMARY_HOST} (stored only when there are none).
      */
     public static function fromInput(array $input, array $sites, array $reserved): array
     {
@@ -111,7 +124,7 @@ final class Rules
         $primaryInput = trim((string) ($input['primary_host'] ?? ''));
         $primary = UrlMap::normaliseHost($primaryInput) ?? '';
         if ($primaryInput !== '' && $primary === '') {
-            $errors[] = ['"%s" is not a host name.', [$primaryInput]]; // @translate
+            $errors[] = ['"%s" is not a host name.', [$primaryInput], self::FIELD_PRIMARY_HOST]; // @translate
         }
 
         $rows = [];
@@ -126,22 +139,22 @@ final class Rules
             $host = UrlMap::normaliseHost($hostInput) ?? '';
             $bare = !empty($row['bare']);
             if ($hostInput !== '' && $host === '') {
-                $errors[] = ['Site "%1$s": "%2$s" is not a host name.', [$slug, $hostInput]]; // @translate
+                $errors[] = ['Site "%1$s": "%2$s" is not a host name.', [$slug, $hostInput], $id]; // @translate
                 continue;
             }
             if ($host !== '' && $bare) {
-                $errors[] = ['Site "%s": choose either its own host or dropping /s/, not both.', [$slug]]; // @translate
+                $errors[] = ['Site "%s": choose either its own host or dropping /s/, not both.', [$slug], $id]; // @translate
                 continue;
             }
             if ($host !== '') {
                 if (isset($seenHosts[$host])) {
-                    $errors[] = ['The host "%1$s" is given to both "%2$s" and "%3$s".', [$host, $seenHosts[$host], $slug]]; // @translate
+                    $errors[] = ['The host "%1$s" is given to both "%2$s" and "%3$s".', [$host, $seenHosts[$host], $slug], $id]; // @translate
                     continue;
                 }
                 $seenHosts[$host] = $slug;
             }
-            if ($bare && in_array(strtolower($slug), $reserved, true)) {
-                $errors[] = ['Site "%s": its slug is already a top-level path here, so it cannot drop /s/.', [$slug]]; // @translate
+            if ($bare && self::isReserved($slug, $reserved)) {
+                $errors[] = ['Site "%s": its slug is already a top-level path here, so it cannot drop /s/.', [$slug], $id]; // @translate
                 continue;
             }
             if ($host !== '' || $bare) {
@@ -151,7 +164,7 @@ final class Rules
 
         $enabled = !empty($input['enabled']);
         if ($enabled && $primary === '') {
-            $errors[] = ['Give the primary host before switching the rules on.', []]; // @translate
+            $errors[] = ['Give the primary host before switching the rules on.', [], self::FIELD_PRIMARY_HOST]; // @translate
         }
 
         $settings = self::normalise([
@@ -164,9 +177,17 @@ final class Rules
     }
 
     /**
+     * @param list<string> $reserved
+     */
+    public static function isReserved(string $slug, array $reserved): bool
+    {
+        return in_array(strtolower($slug), $reserved, true);
+    }
+
+    /**
      * The first literal segment of every top-level route but core's `top`
-     * and `site`, plus {@see self::RESERVED}: what a bare slug would collide
-     * with. A Regex route is read from its `spec`, else from the literal its
+     * and `site`, and of every child of `site`, plus {@see self::RESERVED}:
+     * what a bare slug would collide with. A Regex route is read from its `spec`, else from the literal its
      * regex starts with (core's `/login(/.*)?`); a route whose first segment
      * is a parameter adds nothing.
      *
@@ -176,8 +197,10 @@ final class Rules
     public static function reservedSegments(array $routes): array
     {
         $segments = self::RESERVED;
-        foreach ($routes as $name => $route) {
-            if ($name === 'top' || $name === 'site' || !is_array($route)) {
+        $children = $routes['site']['child_routes'] ?? [];
+        unset($routes['top'], $routes['site']);
+        foreach ([...array_values($routes), ...array_values(is_array($children) ? $children : [])] as $route) {
+            if (!is_array($route)) {
                 continue;
             }
             $options = is_array($route['options'] ?? null) ? $route['options'] : [];

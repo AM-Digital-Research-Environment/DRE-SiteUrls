@@ -28,6 +28,12 @@ All notable changes to this module are documented here. The format follows
 - On Omeka S 4.3, a record's API identifier (its JSON-LD `@id`, also in public
   pages) no longer changes with the host the record is read on: canonical API
   links always name the primary host.
+- A site whose slug has become a top-level path since its rule was saved
+  (renamed to `api`, say) keeps `/s/<slug>`. Its old address redirected to the
+  REST API.
+- `item`, `media`, `item-set`, `page` and the pages other modules add to a site
+  are reserved too: a site with such a slug and without `/s/` hid those pages
+  of a site at the root of the primary host.
 
 ## [0.2.0] - 2026-12-22
 

@@ -31,7 +31,11 @@ final class Bootstrap
             $rules = Rules::normalise($settings->get(Rules::SETTING));
             $active = [];
             if ($rules['enabled'] && $rules['sites'] !== []) {
-                $active = Rules::active($rules, self::sites($services->get('Omeka\Connection')));
+                $active = Rules::active(
+                    $rules,
+                    self::sites($services->get('Omeka\Connection')),
+                    Rules::reservedSegments($services->get('Config')['router']['routes'] ?? [])
+                );
             }
             $primaryHost = $active === [] ? null : $rules['primary_host'];
 

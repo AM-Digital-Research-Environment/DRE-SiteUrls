@@ -66,6 +66,7 @@ final class BootstrapTest extends TestCase
             $this->logged[] = $message;
         };
         return new ServiceManager(['services' => [
+            'Config' => ['router' => ['routes' => ['dre-search' => ['options' => ['route' => '/dre-search/api/:action']]]]],
             'Omeka\Settings' => new class ($settings) {
                 /** @param array<string, mixed> $values */
                 public function __construct(private array $values)
@@ -195,6 +196,20 @@ final class BootstrapTest extends TestCase
         self::assertFalse(UrlMap::isActive());
         self::assertCount(1, $this->logged);
         self::assertStringContainsString('no such table', $this->logged[0]);
+    }
+
+    public function testASiteRenamedToATopLevelPathKeepsCoresAddress(): void
+    {
+        foreach (['dre-search', 'Item'] as $slug) {
+            $connection = self::createStub(Connection::class);
+            $connection->method('fetchAllAssociative')->willReturn([['id' => 1, 'slug' => $slug, 'is_public' => 1], self::SITES[1]]);
+            Bootstrap::configure(
+                $this->services([Rules::SETTING => self::RULES], $connection),
+                $this->request(['HTTP_HOST' => 'data.example.org'])
+            );
+            self::assertTrue(UrlMap::isActive());
+            self::assertSame('/s/' . $slug, UrlMap::prefixFor($slug));
+        }
     }
 
     public function testNoQueryIsMadeWhileTheRulesAreOff(): void
