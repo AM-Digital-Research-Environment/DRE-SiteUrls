@@ -50,12 +50,14 @@ class Module extends AbstractModule
         if (UrlMap::onDedicatedHost()) {
             Bootstrap::pointServerUrl($services->get('ViewHelperManager')->get('ServerUrl'));
         }
-        // After the router (priority 1) and core's own route listeners, before
-        // dispatch. Returning a response from a route listener ends the request.
+        // Before core's route listeners, all at priority 1: on a site's host
+        // they would send /admin/item?page=3 to a bare /login, and answer a
+        // private site's old address with a 404, before this one ran.
+        // Returning a response from a route listener ends the request.
         $event->getApplication()->getEventManager()->attach(
             MvcEvent::EVENT_ROUTE,
             [RedirectListener::class, 'onRoute'],
-            -100
+            RedirectListener::PRIORITY
         );
     }
 

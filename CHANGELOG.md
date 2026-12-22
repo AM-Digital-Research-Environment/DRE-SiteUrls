@@ -20,6 +20,11 @@ All notable changes to this module are documented here. The format follows
   setting's scheme and port, as core's own links do.
 - `SiteUrls::siteUrl()` left out the scheme and host while the rules were
   switched off, where its contract promises an absolute URL.
+- On a site's own host, an admin address such as `/admin/item?page=3` redirects
+  to that page on the primary host, as documented. Omeka's login redirect used
+  to run first and send every visitor who was not logged in to a bare `/login`.
+- `/s/<slug>` of a private site, requested on another site's host, redirects to
+  the primary host instead of answering 404.
 
 ## [0.2.0] - 2026-12-22
 

@@ -35,6 +35,12 @@ use Laminas\Mvc\MvcEvent;
  */
 final class RedirectListener
 {
+    /**
+     * Ahead of Laminas' router and Omeka's route listeners, which all run at
+     * priority 1, so this listener matches the route itself.
+     */
+    public const PRIORITY = 2;
+
     /** Top-level routes a site's own host never serves. */
     public const PRIMARY_ONLY_ROUTES = [
         'admin',
@@ -53,8 +59,11 @@ final class RedirectListener
             return null;
         }
         $request = $event->getRequest();
-        $match = $event->getRouteMatch();
-        if (!$request instanceof HttpRequest || $match === null || !($request->isGet() || $request->isHead())) {
+        if (!$request instanceof HttpRequest || !($request->isGet() || $request->isHead())) {
+            return null;
+        }
+        $match = $event->getRouter()->match($request);
+        if ($match === null) {
             return null;
         }
         $uri = $request->getUri();

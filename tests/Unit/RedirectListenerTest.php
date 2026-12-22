@@ -6,9 +6,12 @@ namespace DRESiteUrls\Test\Unit;
 use DRESiteUrls\Mvc\RedirectListener;
 use DRESiteUrls\Router\SiteRoute;
 use DRESiteUrls\Router\UrlMap;
+use Laminas\EventManager\EventManager;
+use Laminas\Http\Header\HeaderInterface;
 use Laminas\Http\Request;
 use Laminas\Http\Response;
 use Laminas\Mvc\MvcEvent;
+use Laminas\Mvc\RouteListener;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class RedirectListenerTest extends RoutingTestCase
@@ -49,48 +52,77 @@ final class RedirectListenerTest extends RoutingTestCase
         ));
     }
 
+    private function event(string $url, string $method = 'GET'): MvcEvent
+    {
+        $request = new Request();
+        $request->setMethod($method);
+        $request->setUri($url);
+        $event = new MvcEvent();
+        $event->setRequest($request);
+        $event->setResponse(new Response());
+        $event->setRouter($this->router($url));
+        return $event;
+    }
+
     public function testOnlyGetAndHeadAreRedirected(): void
     {
         $this->configure(self::RULES, self::PRIMARY);
-        $url = 'https://data.example.org/s/amira/item/5';
-        $match = $this->match($url);
-        self::assertNotNull($match);
-
         foreach (['GET' => 302, 'HEAD' => 302, 'POST' => null] as $method => $status) {
-            $request = new Request();
-            $request->setMethod($method);
-            $request->setUri($url);
-            $event = new MvcEvent();
-            $event->setRequest($request);
-            $event->setResponse(new Response());
-            $event->setRouteMatch($match);
-            $response = RedirectListener::onRoute($event);
+            $response = RedirectListener::onRoute($this->event('https://data.example.org/s/amira/item/5', $method));
             if ($status === null) {
                 self::assertNull($response, $method);
                 continue;
             }
             self::assertInstanceOf(Response::class, $response);
             self::assertSame($status, $response->getStatusCode());
-            $location = $response->getHeaders()->get('Location');
-            self::assertNotFalse($location);
-            self::assertSame('https://data.example.org/amira/item/5', $location->getFieldValue());
+            self::assertSame('https://data.example.org/amira/item/5', self::location($response));
         }
     }
 
     public function testThePermanentStatusIsASetting(): void
     {
         UrlMap::configure(self::RULES, self::PRIMARY, self::PRIMARY, 'https', null, '', 301);
-        $match = $this->match('https://data.example.org/s/amira');
-        self::assertNotNull($match);
-        $request = new Request();
-        $request->setUri('https://data.example.org/s/amira');
-        $event = new MvcEvent();
-        $event->setRequest($request);
-        $event->setResponse(new Response());
-        $event->setRouteMatch($match);
-        $response = RedirectListener::onRoute($event);
+        $response = RedirectListener::onRoute($this->event('https://data.example.org/s/amira'));
         self::assertInstanceOf(Response::class, $response);
         self::assertSame(301, $response->getStatusCode());
+    }
+
+    public function testARequestNoRouteMatchesIsLeftToOmeka(): void
+    {
+        $this->configure(self::RULES, self::PRIMARY);
+        self::assertNull(RedirectListener::onRoute($this->event('https://data.example.org/no/such/page/here')));
+    }
+
+    /**
+     * Omeka's own route listeners answer first at equal priority: for
+     * /admin/item on a site's host that is a redirect to a bare /login, which
+     * loses the page, and for a private site a 404. The listener has to run
+     * before them, and so before the route is matched.
+     */
+    public function testItAnswersBeforeOmekasRouteListeners(): void
+    {
+        $this->configure(self::RULES, self::WM2W);
+        $events = new EventManager();
+        (new RouteListener())->attach($events);
+        $events->attach(MvcEvent::EVENT_ROUTE, static function (): Response {
+            self::fail('A core route listener ran first.');
+        });
+        $events->attach(MvcEvent::EVENT_ROUTE, [RedirectListener::class, 'onRoute'], RedirectListener::PRIORITY);
+
+        $event = $this->event('https://wm2w.example.org/admin/item?page=3');
+        $event->setName(MvcEvent::EVENT_ROUTE);
+        $result = $events->triggerEventUntil(static fn (mixed $result): bool => $result instanceof Response, $event);
+        self::assertTrue($result->stopped());
+        $response = $result->last();
+        self::assertInstanceOf(Response::class, $response);
+        self::assertSame('https://data.example.org/admin/item?page=3', self::location($response));
+    }
+
+    private static function location(Response $response): string
+    {
+        $location = $response->getHeaders()->get('Location');
+        self::assertInstanceOf(HeaderInterface::class, $location);
+        return $location->getFieldValue();
     }
 
     public function testNothingIsRedirectedWithoutRules(): void
