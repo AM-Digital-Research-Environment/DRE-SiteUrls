@@ -1,0 +1,111 @@
+# DRE Site URLs – translation template
+#
+# This file is distributed under the same licence as the DRE Site URLs module.
+# Regenerate with: composer i18n
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DRE Site URLs\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/Settings/Rules.php
+msgid "\"%s\" is not a host name."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Apply the rules"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Drop /s/"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Give a site a host of its own, served at its root (wm2w.example.org/item/1), or drop the /s/ segment on the primary host (/amira/item/1). Old addresses redirect to the new ones. A rule applies only once the rules are switched on and the site is public: a private site keeps /s/<slug>, so that editors can preview it while logged in. A site's own host needs DNS, a certificate and the web server's server_name before it is given here."
+msgstr ""
+
+#: src/Settings/Rules.php
+msgid "Give the primary host before switching the rules on."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Host of its own"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Host of its own for %s"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Off: every site keeps core's /s/<slug> address, whatever the rows below say."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Permanent (301)"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Primary host"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Private"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Private: no rule applies until it is public"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Redirects"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Serve %s at /%s"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Site"
+msgstr ""
+
+#: src/Settings/Rules.php
+msgid "Site \"%1$s\": \"%2$s\" is not a host name."
+msgstr ""
+
+#: src/Settings/Rules.php
+msgid "Site \"%s\": choose either its own host or dropping /s/, not both."
+msgstr ""
+
+#: src/Settings/Rules.php
+msgid "Site \"%s\": its slug is already a top-level path here, so it cannot drop /s/."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Slug already a top-level path"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Temporary (302)"
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "Temporary while a rule is being tried; permanent once it is settled. Browsers keep a permanent redirect even after the rule is removed."
+msgstr ""
+
+#: src/Settings/Rules.php
+msgid "The host \"%1$s\" is given to both \"%2$s\" and \"%3$s\"."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "The host of the admin, the API, logging in, and every site without a host of its own."
+msgstr ""
+
+#: view/dre-site-urls/config-form.phtml
+msgid "none"
+msgstr ""
+

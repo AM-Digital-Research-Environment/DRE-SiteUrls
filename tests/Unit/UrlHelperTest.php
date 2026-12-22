@@ -24,6 +24,10 @@ final class UrlHelperTest extends RoutingTestCase
     {
         $base = new LaminasUrl();
         $base->setRouter($this->router($requestUrl));
+        $match = $this->match($requestUrl);
+        if ($match !== null) {
+            $base->setRouteMatch($match);
+        }
         $helper = new Url(new OmekaUrl($base));
 
         $this->serverUrl = new ServerUrl();
@@ -79,6 +83,35 @@ final class UrlHelperTest extends RoutingTestCase
         $this->helper('http://wm2w.localhost:8080/');
         self::assertTrue(Bootstrap::pointServerUrl($this->serverUrl));
         self::assertSame('http://wm2w.localhost:8080/item/5', $this->serverUrl->__invoke('/item/5'));
+    }
+
+    /**
+     * Internationalisation links a page to its translation with the current
+     * route and another site-slug: `url(null, ['site-slug' => …], …, true)`.
+     */
+    public function testLanguageSwitcherLinksReachTheOtherSitesAddress(): void
+    {
+        $rules = ['amira' => ['bare' => true], 'amira-fr' => ['bare' => true]];
+        $this->configure($rules, self::PRIMARY);
+        $url = $this->helper('https://data.example.org/amira/item/5');
+        self::assertSame('/amira-fr/item/5', $url(null, ['site-slug' => 'amira-fr'], [], true));
+        self::assertSame('/amira-fr/item/5?q=x', $url(null, ['site-slug' => 'amira-fr'], ['query' => ['q' => 'x']], true));
+        $url = $this->helper('https://data.example.org/amira-fr/page/about');
+        self::assertSame('/amira/page/about', $url(null, ['site-slug' => 'amira'], [], true));
+
+        // The French site before it has a rule, or while it is private.
+        $this->configure(['amira' => ['bare' => true]], self::PRIMARY);
+        $url = $this->helper('https://data.example.org/amira/item/5');
+        self::assertSame('/s/amira-fr/item/5', $url(null, ['site-slug' => 'amira-fr'], [], true));
+
+        // The French site on a host of its own, and back.
+        $rules = ['amira' => ['bare' => true], 'amira-fr' => ['host' => 'fr.example.org']];
+        $this->configure($rules, self::PRIMARY);
+        $url = $this->helper('https://data.example.org/amira/item/5');
+        self::assertSame('https://fr.example.org/item/5', $url(null, ['site-slug' => 'amira-fr'], [], true));
+        $this->configure($rules, 'fr.example.org');
+        $url = $this->helper('https://fr.example.org/item/5');
+        self::assertSame('https://data.example.org/amira/item/5', $url(null, ['site-slug' => 'amira'], [], true));
     }
 
     public function testWithoutRulesTheHelperIsOmekas(): void

@@ -15,7 +15,8 @@ each of them owes.
 
 ```bash
 composer install
-OMEKA_PATH=/abs/path/omeka-s composer check   # phpcs + PHPStan level 8 + PHPUnit
+OMEKA_PATH=/abs/path/omeka-s composer check   # translations + phpcs + PHPStan level 8 + PHPUnit
+composer i18n                                 # after adding, changing or removing a translatable string; then translate it in language/fr.po
 ```
 
 The tests need an unpacked Omeka S release in `OMEKA_PATH` (CI runs 4.2.1 and

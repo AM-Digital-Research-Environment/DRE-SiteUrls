@@ -6,6 +6,15 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- French for the configuration form and its messages (`language/fr.po`,
+  compiled to `fr.mo`), with a `template.pot` and `composer i18n:check`, which
+  CI runs.
+- Tests that a language switcher's links, the current route with another
+  `site-slug`, reach the other site's real address: between two sites without
+  `/s/`, to a host of its own and back, and to a site that keeps `/s/`.
+
 ## [0.1.1] - 2026-12-21
 
 ### Fixed
