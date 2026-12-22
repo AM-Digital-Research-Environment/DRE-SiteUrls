@@ -25,6 +25,9 @@ All notable changes to this module are documented here. The format follows
   to run first and send every visitor who was not logged in to a bare `/login`.
 - `/s/<slug>` of a private site, requested on another site's host, redirects to
   the primary host instead of answering 404.
+- On Omeka S 4.3, a record's API identifier (its JSON-LD `@id`, also in public
+  pages) no longer changes with the host the record is read on: canonical API
+  links always name the primary host.
 
 ## [0.2.0] - 2026-12-22
 

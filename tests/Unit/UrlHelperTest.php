@@ -65,6 +65,21 @@ final class UrlHelperTest extends RoutingTestCase
         self::assertSame('https://data.example.org/amira', $url('site', ['site-slug' => 'amira'], ['force_canonical' => true]));
     }
 
+    /** A record's JSON-LD `@id` is the same wherever the record is read. */
+    public function testApiIdentifiersNameThePrimaryHostEverywhere(): void
+    {
+        $item = ['resource' => 'items', 'id' => 5];
+        foreach ([self::PRIMARY, self::WM2W] as $host) {
+            $this->configure(self::RULES, $host);
+            $url = $this->helper('https://' . $host . '/item/5');
+            Bootstrap::pointServerUrl($this->serverUrl);
+            self::assertSame('https://data.example.org/api/items/5', $url('api/default', $item, ['force_canonical' => true]), $host);
+            self::assertSame('https://data.example.org/api-context', $url('api-context', [], ['force_canonical' => true]), $host);
+            // A script in the page calls the API on the page's own host.
+            self::assertSame('/api/items/5', $url('api/default', $item), $host);
+        }
+    }
+
     public function testServerUrlIsLeftAloneOffASitesHost(): void
     {
         $this->configure(self::RULES, self::PRIMARY);
