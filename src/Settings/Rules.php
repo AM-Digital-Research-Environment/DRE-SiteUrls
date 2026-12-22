@@ -113,12 +113,13 @@ final class Rules
      * @param array<string, mixed> $input The posted form.
      * @param array<int, array{slug: string, is_public: bool}> $sites Every site, by id.
      * @param list<string> $reserved First path segments a bare slug may not take.
+     * @param ?string $currentHost The host the form was sent to.
      * @return array{0: array{enabled: bool, primary_host: string, redirect_status: int, sites: array<int, array{host: string, bare: bool}>}, 1: list<array{0: string, 1: list<string>, 2: int|string}>}
      *         The settings to store, and the errors as untranslated sprintf
      *         formats, their arguments and the field they are about: a site's
      *         id or {@see self::FIELD_PRIMARY_HOST} (stored only when there are none).
      */
-    public static function fromInput(array $input, array $sites, array $reserved): array
+    public static function fromInput(array $input, array $sites, array $reserved, ?string $currentHost = null): array
     {
         $errors = [];
         $primaryInput = trim((string) ($input['primary_host'] ?? ''));
@@ -165,6 +166,13 @@ final class Rules
         $enabled = !empty($input['enabled']);
         if ($enabled && $primary === '') {
             $errors[] = ['Give the primary host before switching the rules on.', [], self::FIELD_PRIMARY_HOST]; // @translate
+        }
+        // On a site's own host the admin and logging in redirect to the
+        // primary host. With that mistyped, the form would lock out whoever
+        // sent it, and only the database could undo it.
+        $current = UrlMap::normaliseHost($currentHost);
+        if ($enabled && $primary !== '' && $current !== null && $current !== $primary && isset($seenHosts[$current])) {
+            $errors[] = ['You are using "%1$s", the host given to "%2$s", but the primary host is "%3$s": the admin would no longer open here. Correct one of them, or save this from the primary host.', [$current, $seenHosts[$current], $primary], self::FIELD_PRIMARY_HOST]; // @translate
         }
 
         $settings = self::normalise([

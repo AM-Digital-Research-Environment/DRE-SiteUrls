@@ -34,6 +34,9 @@ All notable changes to this module are documented here. The format follows
 - `item`, `media`, `item-set`, `page` and the pages other modules add to a site
   are reserved too: a site with such a slug and without `/s/` hid those pages
   of a site at the root of the primary host.
+- The form refuses a save that would close the admin to whoever sends it: the
+  host in use is given to a site and the primary host, mistyped, is another
+  name. Undoing it took the database.
 
 ## [0.2.0] - 2026-12-22
 

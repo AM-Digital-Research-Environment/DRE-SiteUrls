@@ -117,15 +117,19 @@ class Module extends AbstractModule
         $settings = Rules::normalise($services->get('Omeka\Settings')->get(Rules::SETTING));
         $sites = $services->get('Omeka\ApiManager')->search('sites', ['sort_by' => 'title'])->getContent();
         $config = $services->get('Config');
-        $request = $services->get('Request');
-        $currentHost = $request instanceof HttpRequest ? (string) $request->getUri()->getHost() : '';
 
         return $renderer->render('dre-site-urls/config-form', [
             'settings' => $settings,
             'sites' => $sites,
             'reserved' => Rules::reservedSegments($config['router']['routes'] ?? []),
-            'currentHost' => $currentHost,
+            'currentHost' => self::currentHost($services),
         ]);
+    }
+
+    private static function currentHost(ServiceLocatorInterface $services): string
+    {
+        $request = $services->get('Request');
+        return $request instanceof HttpRequest ? (string) $request->getUri()->getHost() : '';
     }
 
     public function handleConfigForm(AbstractController $controller)
@@ -138,7 +142,8 @@ class Module extends AbstractModule
         [$settings, $errors] = Rules::fromInput(
             is_array($input) ? $input : [],
             Bootstrap::sites($services->get('Omeka\Connection')),
-            Rules::reservedSegments($config['router']['routes'] ?? [])
+            Rules::reservedSegments($config['router']['routes'] ?? []),
+            self::currentHost($services)
         );
         if ($errors !== []) {
             foreach ($errors as [$format, $arguments]) {

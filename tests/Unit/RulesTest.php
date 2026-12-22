@@ -115,6 +115,29 @@ final class RulesTest extends TestCase
         self::assertStringContainsString($message, implode("\n", $texts));
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, ?string, bool}>
+     */
+    public static function lockouts(): iterable
+    {
+        $rows = [1 => ['host' => 'data.example.org'], 4 => ['host' => 'wm2w.example.org']];
+        yield 'mistyped primary host' => [['enabled' => '1', 'primary_host' => 'daat.example.org', 'sites' => $rows], 'data.example.org', true];
+        yield 'the root of the primary host' => [['enabled' => '1', 'primary_host' => 'data.example.org', 'sites' => $rows], 'data.example.org', false];
+        yield 'rules off' => [['enabled' => '0', 'primary_host' => 'daat.example.org', 'sites' => $rows], 'data.example.org', false];
+        yield 'a host the rules do not name' => [['enabled' => '1', 'primary_host' => 'data.example.org', 'sites' => $rows], '10.0.0.5', false];
+        yield 'host unknown' => [['enabled' => '1', 'primary_host' => 'daat.example.org', 'sites' => $rows], null, false];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    #[DataProvider('lockouts')]
+    public function testASaveThatWouldCloseTheAdminIsRefused(array $input, ?string $currentHost, bool $refused): void
+    {
+        [, $errors] = Rules::fromInput($input, self::SITES, [], $currentHost);
+        self::assertSame($refused ? [Rules::FIELD_PRIMARY_HOST] : [], array_column($errors, 2));
+    }
+
     public function testErrorsNameTheFieldTheyAreAbout(): void
     {
         [, $errors] = Rules::fromInput([
