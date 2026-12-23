@@ -84,5 +84,6 @@ record names the primary host on every host.
    host. For a separate count per sub-site, replace it with a `map $host` in
    `_docker/analytics/nginx-analytics-http.conf`.
 2. **Switch on.** wm2w first (after DNS, certificate and host nginx; README.md
-   has the steps), then decide whether AMIRA drops `/s/` (`/amira/…`) or takes
-   the root of the primary host. Keep `SERVER_NAME` to the primary host.
+   has the steps). AMIRA has dropped `/s/` (`/amira/…`, December 2026); whether
+   it takes the root of the primary host is still open. Keep `SERVER_NAME` to
+   the primary host.
