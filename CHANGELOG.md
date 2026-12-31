@@ -6,6 +6,13 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An address with a slash at its end (`/amira/`, `/amira/item/`) redirects to
+  the page without it. Omeka's routes know no closing slash, so it was a bare
+  "not found". Only a site's own pages are redirected: the admin, the API and
+  unknown addresses keep Omeka's answer.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

@@ -94,6 +94,35 @@ final class RedirectListenerTest extends RoutingTestCase
     }
 
     /**
+     * @return iterable<string, array{string, string, ?string}>
+     */
+    public static function closingSlashes(): iterable
+    {
+        yield 'a site\'s home' => [self::PRIMARY, 'https://data.example.org/amira/', 'https://data.example.org/amira'];
+        yield 'more than one' => [self::PRIMARY, 'https://data.example.org/amira//', 'https://data.example.org/amira'];
+        yield 'the query stays' => [self::PRIMARY, 'https://data.example.org/amira/item/?page=2&q=a%2Fb', 'https://data.example.org/amira/item?page=2&q=a%2Fb'];
+        yield 'a core site' => [self::PRIMARY, 'https://data.example.org/s/icdl/', 'https://data.example.org/s/icdl'];
+        yield 'an old address in one hop' => [self::PRIMARY, 'https://data.example.org/s/amira/item/', 'https://data.example.org/amira/item'];
+        yield 'an old address of a site with a host' => [self::PRIMARY, 'https://data.example.org/s/world-making-on-two-wheels/', 'https://wm2w.example.org/'];
+        yield 'a page on a site\'s own host' => [self::WM2W, 'https://wm2w.example.org/item/5/?a=1', 'https://wm2w.example.org/item/5?a=1'];
+        yield 'the root of a host' => [self::WM2W, 'https://wm2w.example.org/', null];
+        yield 'the admin' => [self::PRIMARY, 'https://data.example.org/admin/', null];
+        yield 'the API' => [self::PRIMARY, 'https://data.example.org/api/items/', null];
+        yield 'another module\'s route' => [self::PRIMARY, 'https://data.example.org/robots.txt/', null];
+        yield 'an address no route knows' => [self::PRIMARY, 'https://data.example.org/amira/no/such/page/', null];
+        yield 'another host in the path' => [self::PRIMARY, 'https://data.example.org//evil.example/', null];
+    }
+
+    #[DataProvider('closingSlashes')]
+    public function testAClosingSlashGoesToTheSitesPage(string $host, string $url, ?string $expected): void
+    {
+        $this->configure(self::RULES, $host);
+        $response = RedirectListener::onRoute($this->event($url));
+        self::assertSame($expected, $response === null ? null : self::location($response));
+        self::assertNull(RedirectListener::onRoute($this->event($url, 'POST')));
+    }
+
+    /**
      * Omeka's own route listeners answer first at equal priority: for
      * /admin/item on a site's host that is a redirect to a bare /login, which
      * loses the page, and for a private site a 404. The listener has to run

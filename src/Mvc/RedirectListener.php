@@ -8,11 +8,12 @@ use DRESiteUrls\Router\UrlMap;
 use Laminas\Http\Request as HttpRequest;
 use Laminas\Http\Response as HttpResponse;
 use Laminas\Mvc\MvcEvent;
+use Laminas\Router\RouteMatch;
 
 /**
  * Sends a public request to the one address its page has.
  *
- * Two cases, both GET and HEAD only (a form posted to an old address is
+ * Three cases, all GET and HEAD only (a form posted to an old address is
  * served there, as before):
  *
  * - The site route matched a prefix that is not the site's canonical one, or
@@ -29,6 +30,10 @@ use Laminas\Mvc\MvcEvent;
  *   host is public reading only. The REST API is deliberately not on the
  *   list: it answers anonymous reads the same on every host, and scripts in
  *   a site's pages may call it relative to the page.
+ *
+ * And a third, for addresses typed or linked with a slash at the end: core's
+ * routes know none, so `/amira/` is a bare 404. When a site's page answers
+ * without the slash, the request goes there, to its canonical address at once.
  *
  * The status is the module's setting: 302 while a mapping is being tried
  * (browsers cache a 301 for good), 301 once it is settled.
@@ -62,17 +67,25 @@ final class RedirectListener
         if (!$request instanceof HttpRequest || !($request->isGet() || $request->isHead())) {
             return null;
         }
+        $path = (string) $request->getUri()->getPath();
+        $query = (string) $request->getUri()->getQuery();
         $match = $event->getRouter()->match($request);
+        $withoutSlash = null;
         if ($match === null) {
-            return null;
+            $path = rtrim($path, '/');
+            $match = self::siteMatch($event, $request, $path);
+            if ($match === null) {
+                return null;
+            }
+            $withoutSlash = UrlMap::origin((string) UrlMap::currentHost())
+                . $path . ($query !== '' ? '?' . $query : '');
         }
-        $uri = $request->getUri();
         $target = self::target(
-            (string) $uri->getPath(),
-            (string) $uri->getQuery(),
+            $path,
+            $query,
             (string) $match->getMatchedRouteName(),
             $match->getParams()
-        );
+        ) ?? $withoutSlash;
         if ($target === null) {
             return null;
         }
@@ -83,6 +96,24 @@ final class RedirectListener
         $response->setStatusCode(UrlMap::redirectStatus());
         $response->getHeaders()->addHeaderLine('Location', $target);
         return $response;
+    }
+
+    /**
+     * What a site's page at $path would match, or null when there is none.
+     * Only a site's: the admin, the API, files and addresses no route knows
+     * keep Omeka's own answer.
+     */
+    private static function siteMatch(MvcEvent $event, HttpRequest $request, string $path): ?RouteMatch
+    {
+        if ($path === '' || $path === (string) $request->getUri()->getPath()) {
+            return null;
+        }
+        $probe = clone $request;
+        $uri = clone $request->getUri();
+        $uri->setPath($path);
+        $probe->setUri($uri);
+        $match = $event->getRouter()->match($probe);
+        return $match instanceof RouteMatch && $match->getParam('__SITE__') ? $match : null;
     }
 
     /**
