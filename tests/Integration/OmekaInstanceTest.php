@@ -194,6 +194,8 @@ final class OmekaInstanceTest extends TestCase
         yield 'a site the rules do not name' => ['data', '/s/icdl/item/{item}', 200, null];
         yield 'an old address keeps its query byte for byte' => ['data', '/s/amira/item/{item}?page=2&x%5B%5D=a+b%20c', 302, 'http://data.localhost{port}/amira/item/{item}?page=2&x%5B%5D=a+b%20c'];
         yield 'an old address of a site with a host' => ['data', '/s/wm2w/item/{item}', 302, 'http://wm2w.localhost{port}/item/{item}'];
+        yield 'a closing slash' => ['data', '/amira/', 302, 'http://data.localhost{port}/amira'];
+        yield 'a closing slash on an old address' => ['data', '/s/amira/item/?page=2', 302, 'http://data.localhost{port}/amira/item?page=2'];
         yield 'another site on a site\'s host' => ['wm2w', '/s/icdl/item/{item}', 302, 'http://data.localhost{port}/s/icdl/item/{item}'];
         yield 'the admin on a site\'s host' => ['wm2w', '/admin/item?page=3', 302, 'http://data.localhost{port}/admin/item?page=3'];
         yield 'logging in on a site\'s host' => ['wm2w', '/login', 302, 'http://data.localhost{port}/login'];
